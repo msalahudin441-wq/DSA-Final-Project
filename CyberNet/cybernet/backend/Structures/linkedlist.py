@@ -38,19 +38,19 @@ class LinkedList:
         self._length -= 1
         return first_node.value
 
-    def find(self, value):# search
+    def find(self, predicate):# search
         current = self.head
         while current is not None:
-            if current.value == value:
+            if predicate(current.value):
                 return current.value
             current = current.next
         return None
 
-    def remove_first(self, value): # remove an item of given value
+    def remove_first(self, predicate): # remove an item of given value
         previous = None
         current = self.head
         while current is not None:
-            if current.value == value:
+            if predicate(current.value):
                 if previous is None:             # removing the head
                     self.head = current.next
                 else:                            # middle or tail
@@ -58,10 +58,10 @@ class LinkedList:
                 if current is self.tail:         # removing the tail
                     self.tail = previous
                 self._length -= 1
-                return True
+                return current.value
             previous = current
             current = current.next
-        return False
+        return None
 
     def __iter__(self): #for iterating the linked list
         current = self.head
@@ -72,3 +72,4 @@ class LinkedList:
     def __len__(self):
         
         return self._length
+    

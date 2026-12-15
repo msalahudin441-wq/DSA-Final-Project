@@ -1,7 +1,4 @@
-if __package__:
-    from .linkedlist import LinkedList
-else:
-    from linkedlist import LinkedList
+from .linkedlist import LinkedList
 class Stack:
     def __init__(self):
         self._items = LinkedList()

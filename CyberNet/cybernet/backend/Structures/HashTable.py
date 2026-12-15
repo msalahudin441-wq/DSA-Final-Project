@@ -1,8 +1,18 @@
-from linkedlist import LinkedList
+"""A custom hash table using separate chaining with LinkedList buckets.
+
+Supported keys: int (not bool), str, and tuples of two integers.
+This implementation is independent of CyberNet's device and GUI classes.
+"""
+
+if __package__:
+    from .linkedlist import LinkedList
+else:
+    from linkedlist import LinkedList
 
 
-class Entry:  
-    # remove_first can search a bucket by key.
+class Entry:
+    """One key/value pair stored in a collision bucket."""
+
     def __init__(self, key, value):
         self.key = key
         self.value = value
@@ -14,106 +24,106 @@ class Entry:
 
 
 class HashTable:
-    def __init__(self, capacity=8):
-        self._capacity = capacity
+    def __init__(self, initial_capacity=8):
+        if type(initial_capacity) is not int or initial_capacity <= 0:
+            raise ValueError("initial_capacity must be a positive integer")
+        self._capacity = initial_capacity
         self._length = 0
-        self._buckets = self._make_buckets(capacity)
+        self._buckets = self._make_buckets(initial_capacity)
 
     def put(self, key, value):
-        #Add key or update its value if it already exists.
-        bucket = self._buckets[self._index(key)]
-        existing_entry = bucket.find(Entry(key, None))
-        if existing_entry is not None:
-            existing_entry.value = value          # key exists update
+        """Insert a new entry or replace the value of an existing key."""
+        index = self._index(key)
+        bucket = self._buckets[index]
+        existing = bucket.find(lambda entry: entry.key == key)
+        if existing is not None:
+            existing.value = value
             return
+
         bucket.append(Entry(key, value))
         self._length += 1
-        if self._length > self._capacity * 0.75:  # bucket full make new buckets
-            self._grow()
+        if self._length > self._capacity * 0.75:
+            self._resize(self._capacity * 2)
 
-    def get(self, key):
-        #return value for key
+    def get(self, key, default=None):
+        """Return the stored value or default if the key is absent."""
         bucket = self._buckets[self._index(key)]
-        entry = bucket.find(Entry(key, None))
-        if entry is None:
-            return None
-        return entry.value
+        entry = bucket.find(lambda item: item.key == key)
+        return default if entry is None else entry.value
 
     def remove(self, key):
-        #Remove key. Returns True if removed, False if it was not found. 
+        """Remove key and return its old value; raise KeyError if absent."""
         bucket = self._buckets[self._index(key)]
-        was_removed = bucket.remove_first(Entry(key, None))
-        if was_removed:
-            self._length -= 1
-        return was_removed
+        removed = bucket.remove_first(lambda entry: entry.key == key)
+        if removed is None:
+            raise KeyError(key)
+        self._length -= 1
+        return removed.value
+
+    def contains(self, key):
+        """Check the actual key, not whether its stored value is non-None."""
+        bucket = self._buckets[self._index(key)]
+        return bucket.find(lambda entry: entry.key == key) is not None
 
     def __contains__(self, key):
-        #Return True if key is in the table, False otherwise
-        bucket = self._buckets[self._index(key)]
-        return bucket.find(Entry(key, None)) is not None
+        return self.contains(key)
 
     def __len__(self):
-   
         return self._length
 
     def items(self):
-#Go through every key-value pair
+        """Yield each (key, value) pair; iteration order is unspecified."""
         for bucket in self._buckets:
             for entry in bucket:
                 yield entry.key, entry.value
 
     def __iter__(self):
-    #Go through every key
+        """Iterate through keys."""
         for key, _value in self.items():
             yield key
 
+    def _hash_key(self, key):
+        """Compute a deterministic hash of a supported, immutable key."""
+        if type(key) is int:
+            encoded = "i:" + str(key)
+        elif type(key) is str:
+            encoded = "s:" + key
+        elif (
+            type(key) is tuple
+            and len(key) == 2
+            and type(key[0]) is int
+            and type(key[1]) is int
+        ):
+            encoded = "p:" + str(key[0]) + "," + str(key[1])
+        else:
+            raise TypeError("key must be an int, str, or pair of integer IDs")
+
+        result = 0
+        for character in encoded:
+            result = result * 31 + ord(character)
+        return result
 
     def _index(self, key):
-      #Return the bucket number for a key
-        hash_number = 0
-        for character in str(key):
-            hash_number = (hash_number * 31 + ord(character)) % self._capacity
-        return hash_number
+        return self._hash_key(key) % self._capacity
 
     @staticmethod
-    def _make_buckets(how_many):
-       #Make a list of empty linked lists to hold the entries. O(n).
-        buckets = [None] * how_many
-        for position in range(how_many):
-            buckets[position] = LinkedList()
-        return buckets
+    def _make_buckets(count):
+        return [LinkedList() for _ in range(count)]
 
-    def _grow(self):
-      # Double the number of buckets and rehash all the entries. O(n).
+    def _resize(self, new_capacity):
+        """Rehash entries into a new bucket array, preserving item count."""
+        if type(new_capacity) is not int or new_capacity <= 0:
+            raise ValueError("new_capacity must be a positive integer")
+        if new_capacity < self._length:
+            raise ValueError("new_capacity cannot be smaller than entry count")
+
         old_buckets = self._buckets
-        self._capacity = self._capacity * 2
-        self._buckets = self._make_buckets(self._capacity)
+        self._capacity = new_capacity
+        self._buckets = self._make_buckets(new_capacity)
         for bucket in old_buckets:
             for entry in bucket:
                 self._buckets[self._index(entry.key)].append(entry)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    def _grow(self):
+        """Compatibility helper for callers using the original name."""
+        self._resize(self._capacity * 2)
