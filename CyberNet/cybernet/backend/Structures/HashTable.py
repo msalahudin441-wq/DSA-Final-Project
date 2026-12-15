@@ -1,9 +1,3 @@
-"""A custom hash table using separate chaining with LinkedList buckets.
-
-Supported keys: int (not bool), str, and tuples of two integers.
-This implementation is independent of CyberNet's device and GUI classes.
-"""
-
 if __package__:
     from .linkedlist import LinkedList
 else:
@@ -11,7 +5,7 @@ else:
 
 
 class Entry:
-    """One key/value pair stored in a collision bucket."""
+    # Represents a key-value pair stored in the hash table.
 
     def __init__(self, key, value):
         self.key = key
@@ -32,7 +26,7 @@ class HashTable:
         self._buckets = self._make_buckets(initial_capacity)
 
     def put(self, key, value):
-        """Insert a new entry or replace the value of an existing key."""
+        # Store the value under the given key, replacing any existing value.
         index = self._index(key)
         bucket = self._buckets[index]
         existing = bucket.find(lambda entry: entry.key == key)
@@ -46,13 +40,13 @@ class HashTable:
             self._resize(self._capacity * 2)
 
     def get(self, key, default=None):
-        """Return the stored value or default if the key is absent."""
+        # Return the value for key if present, else default.
         bucket = self._buckets[self._index(key)]
         entry = bucket.find(lambda item: item.key == key)
         return default if entry is None else entry.value
 
     def remove(self, key):
-        """Remove key and return its old value; raise KeyError if absent."""
+        # Remove key and return its old value; raise KeyError if absent.
         bucket = self._buckets[self._index(key)]
         removed = bucket.remove_first(lambda entry: entry.key == key)
         if removed is None:
@@ -61,7 +55,7 @@ class HashTable:
         return removed.value
 
     def contains(self, key):
-        """Check the actual key, not whether its stored value is non-None."""
+        # Return True if the key is present in the hash table.
         bucket = self._buckets[self._index(key)]
         return bucket.find(lambda entry: entry.key == key) is not None
 
@@ -72,18 +66,18 @@ class HashTable:
         return self._length
 
     def items(self):
-        """Yield each (key, value) pair; iteration order is unspecified."""
+       # Return an iterator over (key, value) pairs in the hash table.
         for bucket in self._buckets:
             for entry in bucket:
                 yield entry.key, entry.value
 
     def __iter__(self):
-        """Iterate through keys."""
+        # Iterate through keys.
         for key, _value in self.items():
             yield key
 
     def _hash_key(self, key):
-        """Compute a deterministic hash of a supported, immutable key."""
+        # Compute a deterministic hash of a supported, immutable key.
         if type(key) is int:
             encoded = "i:" + str(key)
         elif type(key) is str:
@@ -111,7 +105,7 @@ class HashTable:
         return [LinkedList() for _ in range(count)]
 
     def _resize(self, new_capacity):
-        """Rehash entries into a new bucket array, preserving item count."""
+        # Rehash entries into a new bucket array, preserving item count.
         if type(new_capacity) is not int or new_capacity <= 0:
             raise ValueError("new_capacity must be a positive integer")
         if new_capacity < self._length:
@@ -125,5 +119,5 @@ class HashTable:
                 self._buckets[self._index(entry.key)].append(entry)
 
     def _grow(self):
-        """Compatibility helper for callers using the original name."""
+        # Grow the hash table by doubling its capacity.
         self._resize(self._capacity * 2)

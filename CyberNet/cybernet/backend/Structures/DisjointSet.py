@@ -1,6 +1,4 @@
 from HashTable import HashTable
-
-
 class DisjointSet:
     def __init__(self):
         self._parent = HashTable()     # item -> its parent item
