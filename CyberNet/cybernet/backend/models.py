@@ -28,6 +28,11 @@ class Link:
     cost: int = 1
     blocked: bool = False
 
+@dataclass
+class UndoAction:
+    kind : str
+    payload : dict
+
 
 @dataclass
 class Alert:

@@ -1,24 +1,42 @@
 from ipaddress import IPv4Address
+from datetime import datetime
+from .Structures.graph import Graph
+from .Structures.HashTable import HashTable
+from .Structures.stack import Stack
+from .Structures.linkedlist import LinkedList
+
 
 
 class BackendService:
 
     def __init__(self):
-        pass
+        self.graph = Graph()
+        self.ip_index = HashTable()
+        self.history = Stack()
+        self.next_id = 1
+        self.alerts = []
+        self.event_log = LinkedList()
 
     @property
     def devices(self):
-        pass
+        return list(self.graph.iter_vertices())
 
     @property
     def links(self):
-        pass
+        return list(self.graph.iter_edges())
 
     def get_device(self, device_id):
-        pass
+        return self.graph.get_vertex(device_id)
 
     def get_device_by_name(self, name):
-        pass
+        wanted = name.strip().casefold()
+        for device in self.devices:
+            if device.name.strip().casefold() == wanted :
+                return device
+        return None
+
+    def record_event(self,text):
+        self.event_log.append((datetime.now(), text))
 
     # Input Validations - Salahudin
 
