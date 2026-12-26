@@ -4,6 +4,10 @@ from .Structures.graph import Graph
 from .Structures.HashTable import HashTable
 from .Structures.stack import Stack
 from .Structures.linkedlist import LinkedList
+from .models import Device
+from .models import Link
+import math
+from .models import UndoAction
 
 
 
@@ -97,22 +101,71 @@ class BackendService:
     # Network Builder - Awais
 
     def add_device(self, name, device_type, ip):
-        pass
+        name,device_type,ip = self.validate_device_input(name,device_type,ip)
+        index = self.next_id - 1
+        x = 0.1 + (index % 5) * 0.2
+        y = 0.15 + (index // 5 % 4) * 0.23
+        device = Device(self.next_id,name,device_type,ip,x,y)
+        self.graph.add_vertex(device)
+        self.ip_index.put(device.ip,device.device_id)
+        self.next_id += 1
+        self.record_event(f"Added device {device.name}")
+        return device
+
 
     def remove_device(self, device_id):
-        pass
+        d = self.get_device(device_id)
+        if d is None:
+            raise ValueError("device doesn't exist")
+        removed_device,removed_links = self.graph.remove_vertex(device_id)
+        self.ip_index.remove(d.ip)
+        self.record_event(f"{d.name} is removed")
+        return removed_device,removed_links
 
     def add_link(self, source_id, target_id, delay, cost):
-        pass
+        d ,c = self.validate_link_input(delay,cost)
+        s = self.get_device(source_id)
+        t = self.get_device(target_id)
+        link = Link(source_id,target_id,d,c,False)
+        self.graph.add_edge(link)
+        self.record_event(f"Added a link between {s.name} and {t.name}")
+        return link
+
 
     def remove_link(self, source_id, target_id):
-        pass
+        
+        s = self.get_device(source_id)
+        t = self.get_device(target_id)
+        if s is None or t is None:
+            raise ValueError("Source or target device does not exist")
+        removed_link = self.graph.remove_edge(source_id,target_id)
+        self.record_event(f"Link removed between {s.name} and {t.name}")
+        return removed_link
 
     def lookup_by_ip(self, ip):
-        pass
+        ipa = self.normalize_ip(ip)
+        device_id = self.ip_index.get(ipa)
+        return self.get_device(device_id)
 
     def move_device(self, device_id, x, y):
-        pass
+        d = self.get_device(device_id)
+        if d is None:
+            raise ValueError("device doesn't exist")
+        
+        if (
+        type(x) not in (int, float)
+        or type(y) not in (int, float)
+        or not math.isfinite(x)
+        or not math.isfinite(y)
+        or not (0 <= x <= 1)
+        or not (0 <= y <= 1)
+    ):
+            raise ValueError("Coordinates must be finite numbers between 0 and 1")
+        previous_coords = (d.x,d.y)
+        if previous_coords == (x, y):
+            return None
+        self.graph.set_vertex_position(device_id, x, y)
+        self.record_event(f"{d.name} moved from {previous_coords} to ({x},{y})")
 
     def execute_change(self, kind, payload, record_history=True):
         pass
