@@ -1,11 +1,5 @@
-"""
-theme.py
---------
-Every colour, font and size used by CyberNet lives here.
-Change a value once and the whole application updates.
-"""
 
-# ---------- Colours ----------
+# Colours
 BG = "#0b1020"            # window background
 BG_SIDEBAR = "#0d1326"    # sidebar background
 BG_CARD = "#131a30"       # cards / panels
