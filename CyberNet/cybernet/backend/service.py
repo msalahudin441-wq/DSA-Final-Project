@@ -8,6 +8,7 @@ from .models import Device
 from .models import Link
 import math
 from .models import UndoAction
+from dataclasses import replace
 
 
 
@@ -168,7 +169,52 @@ class BackendService:
         self.record_event(f"{d.name} moved from {previous_coords} to ({x},{y})")
 
     def execute_change(self, kind, payload, record_history=True):
-        pass
+        if kind == "add_device":
+            device = payload["device"]
+            if self.ip_index.contains(device.ip):
+                raise ValueError("Device already exists")
+            self.graph.add_vertex(device)
+            try:
+                self.ip_index.put(device.ip,device.device_id)
+            except Exception:
+                self.graph.remove_vertex(device.device_id)
+                raise
+            inverse = UndoAction(
+                kind="remove_device",
+                payload={"device_id": device.device_id}
+            )
+            if record_history:
+                self.history.push(inverse)
+            return device
+        elif kind == "remove_device":
+            device_id = payload["device_id"]
+            device = self.get_device(device_id)
+            if device is None:
+                raise ValueError("Device does not exist")
+            saved_device = replace(device)
+            removed_device,removed_links=self.graph.remove_vertex(device)
+            try:
+                self.ip_index.remove(device.ip)
+            except Exception:
+                self.graph.add_vertex(removed_device)
+                for link in removed_links:
+                    self.graph.add_edge(link)
+                raise
+            inverse = UndoAction(
+                kind="reinsert_device",
+                payload={"device:":saved_device,"links":[replace(link) for link in removed_links]}
+            )
+            if record_history:
+                self.history.push(inverse)
+
+            return removed_device, removed_links
+        elif kind == "reinsert_device":
+            pass
+        
+        else:
+
+            raise ValueError("Unknown change operation")
+
 
     def undo_last_change(self):
         pass
