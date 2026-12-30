@@ -1,14 +1,3 @@
-"""
-defence_analysis_screen.py
---------------------------
-Isolate infected devices and check whether the rest of the network
-can still communicate.
-
-Backend hooks used here:
-    isolate_device(id), restore_device(id)
-    check_connectivity() -> list of components (each a list of device ids)
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -41,7 +30,7 @@ class DefenceAnalysisScreen(BaseScreen):
 
         actions = Card(side, "Isolation")
         actions.pack(fill="x", pady=(0, 10))
-        self.device_in = LabeledCombo(actions.body, "Device", [])
+        self.device_in = LabeledCombo(actions.body, "Device", [], self.select_device)
         self.device_in.grid(row=0, column=0, sticky="ew", pady=3)
         danger_button(actions.body, "Isolate Device", self.on_isolate
                       ).grid(row=1, column=0, sticky="ew", pady=3)
@@ -67,18 +56,30 @@ class DefenceAnalysisScreen(BaseScreen):
         self.log = LogPanel(logs.body, height=140)
         self.log.grid(row=0, column=0, sticky="ew")
 
-    # ------------------------------------------------------------------
     def on_show(self):
         b = self.backend
         self.canvas.set_graph(b.devices, b.links)
         self.device_in.set_values([d.name for d in b.devices])
+
+        self.select_device(self.device_in.get())
+        self.on_check()
+
+    def select_device(self, name):
+        device = self.backend.get_device_by_name(name)
+        if device is None:
+            self.canvas.set_selected(None)
+        else:
+            self.canvas.set_selected(device.device_id)
 
     def on_node_clicked(self, device):
         self.device_in.set(device.name)
         self.canvas.set_selected(device.device_id)
 
     def _selected(self):
-        return self.backend.get_device_by_name(self.device_in.get())
+        device = self.backend.get_device_by_name(self.device_in.get())
+        if device is None:
+            self.log.write("Add a device in Network Builder first.", "warning")
+        return device
 
     def on_isolate(self):
         d = self._selected()
@@ -86,6 +87,7 @@ class DefenceAnalysisScreen(BaseScreen):
             self.backend.isolate_device(d.device_id)
             self.log.write(f"{d.name} isolated from the network.", "warning")
             self.canvas.refresh()
+            self.on_check()
 
     def on_restore(self):
         d = self._selected()
@@ -93,6 +95,7 @@ class DefenceAnalysisScreen(BaseScreen):
             self.backend.restore_device(d.device_id)
             self.log.write(f"{d.name} restored.", "success")
             self.canvas.refresh()
+            self.on_check()
 
     def on_isolate_infected(self):
         infected = [d for d in self.backend.devices if d.state == "infected"]
@@ -103,6 +106,7 @@ class DefenceAnalysisScreen(BaseScreen):
             self.backend.isolate_device(d.device_id)
             self.log.write(f"{d.name} isolated.", "warning")
         self.canvas.refresh()
+        self.on_check()
 
     def on_check(self):
         groups = self.backend.check_connectivity()
@@ -112,7 +116,9 @@ class DefenceAnalysisScreen(BaseScreen):
                               if self.backend.get_device(g))
             rows.append((i, len(group), names))
         self.components.set_rows(rows)
-        if len(groups) <= 1:
+        if len(groups) == 0:
+            self.summary.configure(text="No active devices.", text_color=theme.TEXT_MUTED)
+        elif len(groups) == 1:
             self.summary.configure(text="Network is fully connected (1 group).",
                                    text_color=theme.SUCCESS)
         else:

@@ -1,10 +1,3 @@
-"""
-header.py
----------
-Top bar shown above every screen: screen title, subtitle, clock and a
-"SIMULATION MODE" badge.
-"""
-
 import time
 
 import customtkinter as ctk

@@ -1,14 +1,3 @@
-"""
-packet_routing_screen.py
-------------------------
-Send a virtual packet between two devices.
-
-Backend hooks used here:
-    find_shortest_path(source_id, target_id)                -> PacketResult (Dijkstra)
-    find_alternative_path(source_id, target_id, blocked)    -> PacketResult
-    set_link_blocked(a_id, b_id, blocked)
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -28,6 +17,7 @@ class PacketRoutingScreen(BaseScreen):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
         self.last_path = []
+        self.sending = False
 
         canvas_card = Card(self, "Routing Map (click a link to block / unblock it)")
         canvas_card.grid(row=0, column=0, sticky="nsew", padx=(theme.PAD, 8), pady=(0, theme.PAD))
@@ -41,9 +31,9 @@ class PacketRoutingScreen(BaseScreen):
 
         route = Card(side, "Route Request")
         route.pack(fill="x", pady=(0, 10))
-        self.src_in = LabeledCombo(route.body, "Source device", [])
+        self.src_in = LabeledCombo(route.body, "Source device", [], self.selection_changed)
         self.src_in.grid(row=0, column=0, sticky="ew", pady=3)
-        self.dst_in = LabeledCombo(route.body, "Destination device", [])
+        self.dst_in = LabeledCombo(route.body, "Destination device", [], self.selection_changed)
         self.dst_in.grid(row=1, column=0, sticky="ew", pady=3)
         primary_button(route.body, "Find Shortest Path", self.on_find
                        ).grid(row=2, column=0, sticky="ew", pady=(8, 3))
@@ -74,90 +64,166 @@ class PacketRoutingScreen(BaseScreen):
         danger_button(blocked.body, "Unblock All Links", self.on_unblock_all
                       ).grid(row=1, column=0, sticky="ew", pady=(8, 0))
 
+        self.link_in = LabeledCombo(blocked.body, "Connection", [])
+        self.link_in.grid(row=2, column=0, sticky="ew", pady=3)
+        ghost_button(blocked.body, "Block / Unblock Selected", self.toggle_selected
+                     ).grid(row=3, column=0, sticky="ew", pady=3)
+
         logs = Card(side, "Packet Log")
         logs.pack(fill="x")
-        self.log = LogPanel(logs.body, height=130)
+        self.log = LogPanel(logs.body, height=150)
         self.log.grid(row=0, column=0, sticky="ew")
 
-    # ------------------------------------------------------------------
     def on_show(self):
-        b = self.backend
-        self.canvas.set_graph(b.devices, b.links)
-        names = [d.name for d in b.devices]
+        self.on_clear()
+        self.canvas.set_graph(self.backend.devices, self.backend.links)
+        names = []
+        for device in self.backend.devices:
+            names.append(device.name)
         self.src_in.set_values(names)
         self.dst_in.set_values(names[::-1])
-        self._update_blocked()
+        if len(names) > 1 and self.dst_in.get() == self.src_in.get():
+            self.dst_in.set(names[0])
+            if self.dst_in.get() == self.src_in.get():
+                self.dst_in.set(names[1])
+        self.update_blocked()
+
+    def selection_changed(self, value):
+        self.on_clear()
+
+    def on_hide(self):
+        self.on_clear()
 
     def _ids(self):
-        a = self.backend.get_device_by_name(self.src_in.get())
-        b = self.backend.get_device_by_name(self.dst_in.get())
-        if not a or not b or a.device_id == b.device_id:
+        source = self.backend.get_device_by_name(self.src_in.get())
+        target = self.backend.get_device_by_name(self.dst_in.get())
+        if source is None or target is None or source == target:
             self.log.write("Choose two different devices.", "warning")
             return None
-        return a.device_id, b.device_id
+        return source.device_id, target.device_id
 
     def _show_result(self, result):
-        if not result.found:
-            self.path_label.configure(text="No route available.")
-            self.delay_label.configure(text="Total delay: -")
-            self.canvas.set_path([])
-            self.log.write(result.message or "No route found.", "danger")
-            return
         self.last_path = result.path
-        names = [self.backend.get_device(i).name for i in result.path
-                 if self.backend.get_device(i)]
-        self.path_label.configure(text="  ->  ".join(names))
-        self.delay_label.configure(text=f"Total delay: {result.total_delay} ms")
         self.canvas.set_path(result.path)
-        self.log.write(f"{result.message}  ({result.total_delay} ms)", "success")
+        if not result.found:
+            self.path_label.configure(text=result.message)
+            self.delay_label.configure(text="Total delay: -")
+            self.log.write(result.message, "warning")
+            return
+
+        names = []
+        for device_id in result.path:
+            names.append(self.backend.get_device(device_id).name)
+        self.path_label.configure(text="  →  ".join(names))
+        self.delay_label.configure(text=f"Total delay: {result.total_delay} ms")
+        self.log.write(f"{result.message} ({result.total_delay} ms).", "success")
 
     def on_find(self):
+        self.on_clear()
         ids = self._ids()
-        if ids:
-            self._show_result(self.backend.find_shortest_path(*ids))
+        if ids is not None:
+            source, target = ids
+            result = self.backend.find_shortest_path(source, target)
+            self._show_result(result)
 
     def on_alternative(self):
+        self.on_clear()
         ids = self._ids()
-        if ids:
-            blocked = [(l.source, l.target) for l in self.backend.links if l.blocked]
-            self._show_result(self.backend.find_alternative_path(*ids, blocked))
+        if ids is not None:
+            source, target = ids
+            blocked = []
+            for link in self.backend.links:
+                if link.blocked:
+                    blocked.append((link.source, link.target))
+            result = self.backend.find_alternative_path(source, target, blocked)
+            self._show_result(result)
 
     def on_send(self):
-        if not self.last_path:
-            self.on_find()
-        if self.last_path:
-            self.log.write("Packet sent...", "accent")
-            self.canvas.animate_packet(self.last_path,
-                                       lambda: self.log.write("Packet delivered.", "success"))
+        ids = self._ids()
+        if ids is None:
+            self.on_clear()
+            return
+
+        source, target = ids
+        self.backend.enqueue_packet(source, target)
+        if self.sending:
+            self.log.write(f"Waiting packets: {len(self.backend.packet_queue)}")
+        else:
+            self.send_next()
+
+    def send_next(self):
+        while not self.backend.packet_queue.is_empty():
+            source, target = self.backend.dequeue_packet()
+            result = self.backend.find_shortest_path(source, target)
+            self._show_result(result)
+            if result.found:
+                self.sending = True
+                self.log.write("Sending packet...", "accent")
+                self.canvas.animate_packet(result.path, self.delivered)
+                return
+
+    def delivered(self):
+        self.sending = False
+        source = self.backend.get_device(self.last_path[0])
+        target = self.backend.get_device(self.last_path[-1])
+        message = f"Packet delivered from {source.name} to {target.name}"
+        event_id = self.backend.record_event(message)
+        self.log.write(f"Event {event_id} | {message}", "success")
+        self.send_next()
 
     def on_clear(self):
-        self.last_path = []
         self.canvas.stop_animation()
+        if self.sending:
+            self.backend.record_event("Cancelled packet in transit")
+            self.log.write("Packet cancelled.", "warning")
+        self.sending = False
+        self.backend.cancel_pending_packets()
+        self.last_path = []
         self.canvas.set_path([])
         self.path_label.configure(text="No route yet")
         self.delay_label.configure(text="Total delay: -")
 
     def on_link_clicked(self, link):
-        link.blocked = not link.blocked
-        self.backend.set_link_blocked(link.source, link.target, link.blocked)
-        a, b = self.backend.get_device(link.source), self.backend.get_device(link.target)
-        state = "blocked" if link.blocked else "unblocked"
-        self.log.write(f"Link {a.name} <-> {b.name} {state}.",
-                       "warning" if link.blocked else "success")
+        self.on_clear()
+        self.backend.set_link_blocked(link.source, link.target, not link.blocked)
+        name = self.link_name(link)
+        if link.blocked:
+            self.log.write(f"Blocked {name}.", "warning")
+        else:
+            self.log.write(f"Unblocked {name}.", "success")
         self.canvas.refresh()
-        self._update_blocked()
+        self.update_blocked()
+        self.link_in.set(name)
 
     def on_unblock_all(self):
-        for l in self.backend.links:
-            l.blocked = False
+        self.on_clear()
+        for link in self.backend.links:
+            self.backend.set_link_blocked(link.source, link.target, False)
         self.canvas.refresh()
-        self._update_blocked()
+        self.update_blocked()
         self.log.write("All links unblocked.", "success")
 
-    def _update_blocked(self):
-        pairs = []
-        for l in self.backend.links:
-            if l.blocked:
-                a, b = self.backend.get_device(l.source), self.backend.get_device(l.target)
-                pairs.append(f"{a.name} <-> {b.name}")
-        self.blocked_label.configure(text="\n".join(pairs) if pairs else "None")
+    def link_name(self, link):
+        source = self.backend.get_device(link.source)
+        target = self.backend.get_device(link.target)
+        return f"{source.device_id}. {source.name} ↔ {target.device_id}. {target.name}"
+
+    def toggle_selected(self):
+        name = self.link_in.get()
+        if name in self.connections:
+            self.on_link_clicked(self.connections[name])
+        else:
+            self.log.write("Connect two devices in Network Builder first.", "warning")
+
+    def update_blocked(self):
+        self.connections = {}
+        blocked = []
+        for link in self.backend.links:
+            name = self.link_name(link)
+            self.connections[name] = link
+            if link.blocked:
+                blocked.append(name)
+        self.link_in.set_values(list(self.connections))
+        if not blocked:
+            blocked.append("None")
+        self.blocked_label.configure(text="\n".join(blocked))

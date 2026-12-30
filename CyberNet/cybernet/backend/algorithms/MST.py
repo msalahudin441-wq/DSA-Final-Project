@@ -1,7 +1,7 @@
 from ..Structures.minHeap import MinHeap
 from ..Structures.HashTable import HashTable
 # Prim's Algorithm
-def prim_mst(graph):
+def prim_mst(graph, counter=None):
 
     # Empty graph or single vertex
     if len(graph) <= 1:
@@ -19,6 +19,8 @@ def prim_mst(graph):
         visited.put(device_id, True)
 
         for neighbor_id, link in graph.neighbors(device_id):
+            if counter is not None:
+                counter["count"] += 1
 
             if not visited.contains(neighbor_id):
 
@@ -54,7 +56,7 @@ def prim_mst(graph):
     return selected_links, total_cost
 
 # Kruskal's Algorithm
-def kruskal_mst(graph):
+def kruskal_mst(graph, counter=None):
 
     from ..Structures.DisjointSet import DisjointSet
 
@@ -82,6 +84,8 @@ def kruskal_mst(graph):
             raise ValueError("Network is disconnected.")
 
         cost, source, target = heap.pop()
+        if counter is not None:
+            counter["count"] += 1
 
         # Accept edge only if it doesn't create a cycle
         if groups.union(source, target):

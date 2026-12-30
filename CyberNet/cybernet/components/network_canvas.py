@@ -1,27 +1,4 @@
-"""
-network_canvas.py
------------------
-NetworkCanvas draws a graph: devices (vertices) and links (edges).
-
-It only DRAWS what it is told. It has no algorithms inside.
-Future backend code controls it through these methods:
-
-    canvas.set_graph(devices, links)        give it the data
-    canvas.set_path([1, 5, 7])              highlight a route (list of device ids)
-    canvas.set_highlight_links({(1, 2)})    highlight specific edges
-    canvas.set_selected(device_id)          ring around one device
-    canvas.refresh()                        redraw after you changed device.state
-    canvas.animate_packet(path, on_done)    small dot travelling along a path
-
-Callbacks (set them from a screen):
-    canvas.on_node_click   = lambda device: ...
-    canvas.on_node_moved   = lambda device: ...    (only if draggable=True)
-    canvas.on_edge_click   = lambda link: ...
-
-Node positions are stored as fractions (0..1), so the drawing scales
-automatically when the window is resized.
-"""
-
+from dataclasses import replace
 import math
 import tkinter as tk
 
@@ -55,11 +32,13 @@ class NetworkCanvas(tk.Canvas):
         self.bind("<B1-Motion>", self._on_drag)
         self.bind("<ButtonRelease-1>", self._on_release)
 
-    # ------------------------------------------------------------------
     # Public API
-    # ------------------------------------------------------------------
     def set_graph(self, devices, links):
         self.devices = devices
+        if self.draggable:
+            self.devices = []
+            for device in devices:
+                self.devices.append(replace(device))
         self.links = links
         self.refresh()
 
@@ -87,6 +66,10 @@ class NetworkCanvas(tk.Canvas):
         if w < 50 or h < 50:
             return
         self._draw_grid(w, h)
+        if not self.devices:
+            self.create_text(w / 2, h / 2, text="Add devices in Network Builder to begin",
+                             fill=theme.TEXT_MUTED, font=theme.FONT_BODY)
+            return
         by_id = {d.device_id: d for d in self.devices}
         path_pairs = {frozenset(p) for p in zip(self.path, self.path[1:])}
 
@@ -139,9 +122,7 @@ class NetworkCanvas(tk.Canvas):
             self._packet_job = None
         self.delete("packet")
 
-    # ------------------------------------------------------------------
     # Drawing helpers
-    # ------------------------------------------------------------------
     def _draw_grid(self, w, h):
         step = 40
         for x in range(0, w, step):
@@ -164,8 +145,17 @@ class NetworkCanvas(tk.Canvas):
         self.create_line(x1, y1, x2, y2, fill=color, width=width, dash=dash)
         if self.show_delays:
             mx, my = (x1 + x2) / 2, (y1 + y2) / 2
-            self.create_text(mx, my - 9, text=f"{link.delay}ms", fill=theme.TEXT_DIM,
-                             font=(theme.FONT_FAMILY, 8))
+            label = f"{link.delay} ms"
+            if self.draggable:
+                label += f"  ·  cost {link.cost}"
+            if abs(x2 - x1) < 65:
+                mx += 54
+            tag = self.create_text(mx, my - 11, text=label, fill=theme.TEXT,
+                                   font=(theme.FONT_FAMILY, 9))
+            left, top, right, bottom = self.bbox(tag)
+            box = self.create_rectangle(left - 3, top - 1, right + 3, bottom + 1,
+                                        fill=theme.BG_CANVAS, outline="")
+            self.tag_lower(box, tag)
 
     def _draw_device(self, d, w, h):
         x, y = d.x * w, d.y * h
@@ -183,12 +173,14 @@ class NetworkCanvas(tk.Canvas):
         self.create_oval(x - r, y - r, x + r, y + r, fill="#0f1830", outline=color, width=3)
         self.create_text(x, y, text=theme.DEVICE_SYMBOLS.get(d.device_type, "??"),
                          fill=color, font=(theme.FONT_FAMILY, 10, "bold"))
-        self.create_text(x, y + r + 12, text=d.name, fill=theme.TEXT_MUTED,
-                         font=(theme.FONT_FAMILY, 9))
+        name = self.create_text(x, y + r + 14, text=d.name, fill=theme.TEXT,
+                                font=(theme.FONT_FAMILY, 9))
+        left, top, right, bottom = self.bbox(name)
+        box = self.create_rectangle(left - 3, top, right + 3, bottom,
+                                    fill=theme.BG_CANVAS, outline="")
+        self.tag_lower(box, name)
 
-    # ------------------------------------------------------------------
     # Mouse handling
-    # ------------------------------------------------------------------
     def _device_at(self, px, py):
         w, h = self.winfo_width(), self.winfo_height()
         for d in reversed(self.devices):
@@ -228,8 +220,8 @@ class NetworkCanvas(tk.Canvas):
         w, h = self.winfo_width(), self.winfo_height()
         for d in self.devices:
             if d.device_id == self._drag_id:
-                d.x = min(0.97, max(0.03, event.x / w))
-                d.y = min(0.95, max(0.05, event.y / h))
+                d.x = min(1 - 32 / w, max(32 / w, event.x / w))
+                d.y = min(1 - 46 / h, max(30 / h, event.y / h))
         self._moved = True
         self.refresh()
 

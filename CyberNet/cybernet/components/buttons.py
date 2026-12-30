@@ -1,13 +1,3 @@
-"""
-buttons.py
-----------
-Three ready-made button styles so every screen looks the same.
-
-    primary_button(parent, "Run", command)   cyan, main action
-    danger_button(parent, "Isolate", command)  red, destructive action
-    ghost_button(parent, "Reset", command)   outlined, secondary action
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme

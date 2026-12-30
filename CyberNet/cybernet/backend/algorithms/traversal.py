@@ -3,7 +3,7 @@ from ..Structures.stack import Stack
 from ..Structures.HashTable import HashTable
 
 
-def bfs_levels(graph, start_device_id, rules=None):
+def bfs_levels(graph, start_device_id, rules=None, counter=None):
 
     if rules is None:
         rules = ["Routers pass infection on"]
@@ -53,6 +53,8 @@ def bfs_levels(graph, start_device_id, rules=None):
 
             # Explore neighboring devices
             for neighbor_id, link in graph.neighbors(current_id):
+                if counter is not None:
+                    counter["count"] += 1
 
                 if visited.contains(neighbor_id):
                     continue
@@ -85,8 +87,8 @@ def bfs_levels(graph, start_device_id, rules=None):
 
     return levels
 
-# DFS traversal 
-def dfs_order(graph, start_device_id, rules=None):
+# DFS traversal
+def dfs_order(graph, start_device_id, rules=None, counter=None):
 
     if rules is None:
         rules = ["Routers pass infection on"]
@@ -135,6 +137,8 @@ def dfs_order(graph, start_device_id, rules=None):
 
         # Explore neighboring devices
         for neighbor_id, link in graph.neighbors(current_id):
+            if counter is not None:
+                counter["count"] += 1
 
             if visited.contains(neighbor_id):
                 continue
@@ -206,4 +210,3 @@ def components(graph):
         groups.append(group)
 
     return groups
-        

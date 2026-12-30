@@ -1,10 +1,3 @@
-"""
-cards.py
---------
-Card      : a rounded panel with an optional title. Put widgets in card.body
-StatCard  : a number tile used on the dashboard
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme

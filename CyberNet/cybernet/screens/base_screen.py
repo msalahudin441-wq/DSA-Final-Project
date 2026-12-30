@@ -1,15 +1,3 @@
-"""
-base_screen.py
---------------
-Every screen inherits from BaseScreen. It gives each screen:
-
-    self.backend     the shared BackendService
-    self.TITLE       shown in the header
-    self.SUBTITLE    shown under the title
-    on_show()        called each time the user opens the screen (refresh your data here)
-    make_side_panel  helper that builds the scrollable control column
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -31,10 +19,14 @@ class BaseScreen(ctk.CTkFrame):
     def on_show(self):
         """Called every time this screen becomes visible. Override if needed."""
 
-    # ---- layout helpers ----
-    def make_side_panel(self, width=330):
+    def on_hide(self):
+        return
+
+    def make_side_panel(self, width=330, parent=None):
         """A scrollable column of controls for the right-hand side."""
-        panel = ctk.CTkScrollableFrame(self, width=width, fg_color="transparent",
+        if parent is None:
+            parent = self
+        panel = ctk.CTkScrollableFrame(parent, width=width, fg_color="transparent",
                                        corner_radius=0)
         panel.grid_columnconfigure(0, weight=1)
         return panel

@@ -1,11 +1,3 @@
-"""
-icons.py
---------
-Draws the sidebar icons and the logo with Pillow, so the project needs
-no external image files. Each icon is drawn big (128 px) and shrunk by
-CustomTkinter, which keeps the edges smooth.
-"""
-
 import customtkinter as ctk
 from PIL import Image, ImageDraw
 

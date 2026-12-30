@@ -1,16 +1,3 @@
-"""
-threat_simulation_screen.py
----------------------------
-Pick a starting device, press Start and watch the infection spread.
-
-Backend hooks used here:
-    simulate_infection(start_id, rules)  -> list of steps (BFS levels)
-    traverse_dfs(start_id)               -> visit order (DFS)
-
-The screen only animates the steps it receives. The spreading logic
-(BFS with a Queue) will live in the backend.
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -63,13 +50,16 @@ class ThreatSimulationScreen(BaseScreen):
         for i, rule in enumerate(["Firewalls block infection", "Servers are more vulnerable",
                                   "Routers pass infection on"]):
             var = ctk.BooleanVar(value=(i != 1))
-            ctk.CTkCheckBox(setup.body, text=rule, variable=var, font=theme.FONT_SMALL,
+            label = rule
+            if rule == "Servers are more vulnerable":
+                label = "Visit servers first"
+            ctk.CTkCheckBox(setup.body, text=label, variable=var, font=theme.FONT_SMALL,
                             fg_color=theme.ACCENT, hover_color=theme.ACCENT_HOVER,
                             text_color=theme.TEXT, border_color=theme.BORDER
                             ).grid(row=3 + i, column=0, sticky="w", pady=2)
             self.rule_vars[rule] = var
 
-        ctk.CTkLabel(setup.body, text="Animation speed", font=theme.FONT_SMALL,
+        ctk.CTkLabel(setup.body, text="Time per step (0.2 to 1.5 seconds)", font=theme.FONT_SMALL,
                      text_color=theme.TEXT_MUTED, anchor="w"
                      ).grid(row=6, column=0, sticky="ew", pady=(10, 0))
         self.speed = ctk.CTkSlider(setup.body, from_=200, to=1500, number_of_steps=13,
@@ -83,9 +73,9 @@ class ThreatSimulationScreen(BaseScreen):
                       ).grid(row=0, column=0, sticky="ew", pady=3)
         primary_button(controls.body, "Next Step", self.on_step
                        ).grid(row=1, column=0, sticky="ew", pady=3)
-        ghost_button(controls.body, "Pause", self.on_pause
-                     ).grid(row=2, column=0, sticky="ew", pady=3)
-        ghost_button(controls.body, "Reset Network", self.on_reset
+        self.pause_button = ghost_button(controls.body, "Pause", self.toggle_pause)
+        self.pause_button.grid(row=2, column=0, sticky="ew", pady=3)
+        ghost_button(controls.body, "Reset Infection", self.on_reset
                      ).grid(row=3, column=0, sticky="ew", pady=3)
 
         logs = Card(side, "Event Log")
@@ -93,7 +83,6 @@ class ThreatSimulationScreen(BaseScreen):
         self.log = LogPanel(logs.body, height=170)
         self.log.grid(row=0, column=0, sticky="ew")
 
-    # ------------------------------------------------------------------
     def on_show(self):
         b = self.backend
         self.canvas.set_graph(b.devices, b.links)
@@ -103,60 +92,90 @@ class ThreatSimulationScreen(BaseScreen):
     def on_start(self):
         self.on_pause()
         start = self.backend.get_device_by_name(self.start_in.get())
-        if not start:
+        if start is None:
+            self.log.write("Add a device in Network Builder first.", "warning")
             return
-        rules = [r for r, v in self.rule_vars.items() if v.get()]
-        if self.mode_in.get().startswith("DFS"):
-            order = self.backend.traverse_dfs(start.device_id)
-            self.steps = [[i] for i in order]          # one device per step
-        else:
-            self.steps = self.backend.simulate_infection(start.device_id, rules)
-        self.steps = [s for s in self.steps if s]
+
+        rules = []
+        for rule, value in self.rule_vars.items():
+            if value.get():
+                rules.append(rule)
+
+        try:
+            if self.mode_in.get().startswith("DFS"):
+                order = self.backend.traverse_dfs(start.device_id, rules)
+                steps = []
+                for device_id in order:
+                    steps.append([device_id])
+            else:
+                steps = self.backend.simulate_infection(start.device_id, rules)
+        except ValueError as error:
+            self.log.write(str(error), "warning")
+            return
+
+        self.backend.reset_infection()
+        self.steps = steps
+        self.pause_button.configure(text="Pause")
         self.step_index = 0
-        for d in self.backend.devices:
-            if d.state == "infected":
-                d.state = "healthy"
-        self.log.write(f"Simulation started from {start.name} ({self.mode_in.get()}).", "danger")
-        self.on_step()
-        self._schedule_next()
+        self.log.write(f"Starting from {start.name} with {self.mode_in.get()}.", "accent")
+        self.auto_step()
 
     def on_step(self):
+        self.on_pause()
         if self.step_index >= len(self.steps):
-            return False
-        for device_id in self.steps[self.step_index]:
-            d = self.backend.get_device(device_id)
-            if d and d.state != "isolated":
-                d.state = "infected"
-                self.log.write(f"Step {self.step_index + 1}: {d.name} infected.", "danger")
+            self.log.write("Start a simulation first.", "info")
+            return
+        self.apply_step()
+        if self.step_index < len(self.steps):
+            self.pause_button.configure(text="Resume")
+
+    def apply_step(self):
+        changed = self.backend.apply_infection_step(self.steps[self.step_index])
         self.step_index += 1
+        for device_id in changed:
+            device = self.backend.get_device(device_id)
+            self.log.write(f"Step {self.step_index}: {device.name} infected.", "danger")
+
         self.canvas.refresh()
-        self.progress.set(self.step_index / max(len(self.steps), 1))
+        self.progress.set(self.step_index / len(self.steps))
         self.step_label.configure(text=f"Step {self.step_index} of {len(self.steps)}")
         if self.step_index == len(self.steps):
-            infected = sum(d.state == "infected" for d in self.backend.devices)
-            self.log.write(f"Simulation finished. {infected} devices infected.", "warning")
-        return True
+            total = 0
+            for device in self.backend.devices:
+                if device.state == "infected":
+                    total += 1
+            self.pause_button.configure(text="Pause")
+            self.log.write(f"Finished. Infected devices: {total}.", "warning")
 
-    def _schedule_next(self):
-        if self.step_index < len(self.steps):
-            self._job = self.after(int(self.speed.get()), self._auto_step)
-
-    def _auto_step(self):
+    def auto_step(self):
         self._job = None
-        if self.on_step():
-            self._schedule_next()
+        self.apply_step()
+        if self.step_index < len(self.steps):
+            self._job = self.after(int(self.speed.get()), self.auto_step)
+
+    def toggle_pause(self):
+        if self._job is not None:
+            self.on_pause()
+        elif self.step_index < len(self.steps):
+            self.pause_button.configure(text="Pause")
+            self.auto_step()
 
     def on_pause(self):
-        if self._job:
+        if self._job is not None:
             self.after_cancel(self._job)
             self._job = None
+            self.pause_button.configure(text="Resume")
 
-    def on_reset(self):
+    def on_hide(self):
         self.on_pause()
-        for d in self.backend.devices:
-            d.state = "healthy"
-        self.steps, self.step_index = [], 0
+        self.steps = []
+        self.step_index = 0
         self.progress.set(0)
         self.step_label.configure(text="Step 0")
+        self.pause_button.configure(text="Pause")
+
+    def on_reset(self):
+        self.on_hide()
+        self.backend.reset_infection()
         self.canvas.refresh()
-        self.log.write("Network reset. All devices healthy.", "success")
+        self.log.write("Simulation reset. Isolated devices stay isolated.", "success")

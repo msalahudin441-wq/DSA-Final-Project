@@ -44,7 +44,6 @@ DEVICE_SYMBOLS = {
     "Firewall": "FW",
 }
 
-# ---------- Fonts ----------
 FONT_FAMILY = "Segoe UI"          # falls back automatically on Linux/macOS
 MONO_FAMILY = "Consolas"
 
@@ -56,7 +55,6 @@ FONT_SMALL = (FONT_FAMILY, 11)
 FONT_BIG_NUMBER = (FONT_FAMILY, 30, "bold")
 FONT_MONO = (MONO_FAMILY, 11)
 
-# ---------- Sizes ----------
 SIDEBAR_WIDTH = 230
 HEADER_HEIGHT = 64
 RADIUS = 12

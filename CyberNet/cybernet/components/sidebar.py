@@ -1,11 +1,3 @@
-"""
-sidebar.py
-----------
-Left navigation bar. The sidebar does not know about screens; it just
-calls  on_navigate(screen_key)  when a button is clicked.
-main_window.py decides what to show.
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -33,7 +25,6 @@ class Sidebar(ctk.CTkFrame):
         self.icons_idle = {}
         self.icons_active = {}
 
-        # --- logo ---
         logo = ctk.CTkFrame(self, fg_color="transparent")
         logo.pack(fill="x", padx=18, pady=(22, 24))
         ctk.CTkLabel(logo, text="", image=icons.make_logo(38)).pack(side="left")
@@ -47,7 +38,6 @@ class Sidebar(ctk.CTkFrame):
         ctk.CTkLabel(self, text="  NAVIGATION", font=(theme.FONT_FAMILY, 10, "bold"),
                      text_color=theme.TEXT_DIM, anchor="w").pack(fill="x", padx=18, pady=(0, 6))
 
-        # --- navigation buttons ---
         for key, label, icon_name in NAV_ITEMS:
             self.icons_idle[key] = icons.make_icon(icon_name, theme.TEXT_MUTED)
             self.icons_active[key] = icons.make_icon(icon_name, theme.ACCENT)
@@ -59,7 +49,6 @@ class Sidebar(ctk.CTkFrame):
             btn.pack(fill="x", padx=12, pady=2)
             self.buttons[key] = btn
 
-        # --- footer ---
         ctk.CTkLabel(self, text="DSA Final Project\nUET Lahore", font=theme.FONT_SMALL,
                      text_color=theme.TEXT_DIM, justify="left", anchor="w"
                      ).pack(side="bottom", fill="x", padx=20, pady=18)

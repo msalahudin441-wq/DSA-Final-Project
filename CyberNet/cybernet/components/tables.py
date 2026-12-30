@@ -1,16 +1,4 @@
-"""
-tables.py
----------
-DataTable: a dark-styled table (ttk.Treeview) with a scrollbar.
-
-    table = DataTable(parent, columns=[("id", "ID", 50), ("name", "Name", 150)])
-    table.set_rows([(1, "Router"), (2, "PC")])
-    table.set_rows(rows, tags=["critical", "low"])   # optional row colours
-    table.on_select(callback)       # callback(row_values_tuple)
-    table.selected()                # -> row values or None
-"""
-
-import tkinter as tk
+from tkinter import font
 from tkinter import ttk
 
 import customtkinter as ctk
@@ -38,6 +26,8 @@ def _setup_style():
     style.map("Cyber.Treeview.Heading", background=[("active", theme.BG_CARD_ALT)])
     style.configure("Cyber.Vertical.TScrollbar", background=theme.BG_CARD_ALT,
                     troughcolor=theme.BG_CARD, borderwidth=0, arrowcolor=theme.TEXT_MUTED)
+    style.configure("Cyber.Horizontal.TScrollbar", background=theme.BORDER,
+                    troughcolor=theme.BG_CARD_ALT, borderwidth=0, arrowcolor=theme.TEXT_MUTED)
     _style_ready = True
 
 
@@ -48,18 +38,25 @@ class DataTable(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
+        self.columns = columns
+        self.font = font.Font(root=self, font=theme.FONT_SMALL)
         ids = [c[0] for c in columns]
         self.tree = ttk.Treeview(self, columns=ids, show="headings", height=height,
                                  style="Cyber.Treeview", selectmode="browse")
         for col_id, title, width in columns:
             self.tree.heading(col_id, text=title, anchor="w")
-            self.tree.column(col_id, width=width, minwidth=40, anchor="w", stretch=True)
+            self.tree.column(col_id, width=width, minwidth=min(70, width), anchor="w", stretch=True)
 
         scroll = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview,
                                style="Cyber.Vertical.TScrollbar")
         self.tree.configure(yscrollcommand=scroll.set)
         self.tree.grid(row=0, column=0, sticky="nsew")
         scroll.grid(row=0, column=1, sticky="ns")
+
+        horizontal = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview,
+                                   style="Cyber.Horizontal.TScrollbar")
+        self.tree.configure(xscrollcommand=horizontal.set)
+        horizontal.grid(row=1, column=0, sticky="ew")
 
         for name, color in (("critical", theme.DANGER), ("high", "#ff8a4c"),
                             ("medium", theme.WARNING), ("low", theme.SUCCESS),
@@ -68,6 +65,13 @@ class DataTable(ctk.CTkFrame):
 
     def set_rows(self, rows, tags=None):
         self.tree.delete(*self.tree.get_children())
+        for i, column in enumerate(self.columns):
+            column_id, title, width = column
+            minimum = self.font.measure(title) + 12
+            for row in rows:
+                cell_width = self.font.measure(str(row[i])) + 14
+                minimum = max(minimum, cell_width)
+            self.tree.column(column_id, minwidth=minimum, width=max(width, minimum))
         for i, row in enumerate(rows):
             tag = (tags[i],) if tags and tags[i] else ()
             self.tree.insert("", "end", values=row, tags=tag)

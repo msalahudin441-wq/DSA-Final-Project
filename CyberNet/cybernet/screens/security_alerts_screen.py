@@ -1,14 +1,3 @@
-"""
-security_alerts_screen.py
--------------------------
-Alert queue ordered by severity.
-
-Backend hooks used here:
-    generate_alert()          push a new alert into the priority queue (Max Heap)
-    process_next_alert()      pop the most severe pending alert
-    sort_alerts(algorithm)    return alerts sorted by severity
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -28,6 +17,9 @@ class SecurityAlertsScreen(BaseScreen):
         self.grid_columnconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=0)
         self.grid_rowconfigure(1, weight=1)
+
+        self.pending_only = False
+        self.sort_name = None
 
         # severity counters
         tiles = ctk.CTkFrame(self, fg_color="transparent")
@@ -68,7 +60,7 @@ class SecurityAlertsScreen(BaseScreen):
                      ).grid(row=3, column=0, sticky="ew", pady=3)
         ghost_button(actions.body, "Show Pending Only", self.on_pending_only
                      ).grid(row=4, column=0, sticky="ew", pady=3)
-        ghost_button(actions.body, "Show All", self.reload
+        ghost_button(actions.body, "Show All", self.on_all
                      ).grid(row=5, column=0, sticky="ew", pady=3)
 
         logs = Card(side, "Processing Log")
@@ -76,14 +68,21 @@ class SecurityAlertsScreen(BaseScreen):
         self.log = LogPanel(logs.body, height=220)
         self.log.grid(row=0, column=0, sticky="ew")
 
-    # ------------------------------------------------------------------
     def on_show(self):
         self.reload()
 
-    def reload(self, alerts=None):
-        alerts = self.backend.alerts if alerts is None else alerts
+    def reload(self):
+        alerts = self.backend.alerts
+        if self.sort_name is not None:
+            alerts = self.backend.sort_alerts(self.sort_name)
+        if self.pending_only:
+            pending = []
+            for alert in alerts:
+                if alert.status == "Pending":
+                    pending.append(alert)
+            alerts = pending
         self.table.set_rows(
-            [(a.alert_id, a.severity, a.priority, a.source, a.message, a.timestamp, a.status)
+            [(a.alert_id, a.severity, a.priority, a.source, a.message, a.timestamp[-8:], a.status)
              for a in alerts],
             tags=["muted" if a.status == "Processed" else a.severity.lower() for a in alerts])
         for sev, card in self.counters.items():
@@ -106,9 +105,17 @@ class SecurityAlertsScreen(BaseScreen):
         self.reload()
 
     def on_sort(self):
-        algo = self.sort_in.get()
-        self.reload(self.backend.sort_alerts(algo))
-        self.log.write(f"Alerts sorted by severity using {algo}.", "accent")
+        self.sort_name = self.sort_in.get()
+        self.reload()
+        self.log.write(f"Sorted by severity using {self.sort_name}.", "accent")
 
     def on_pending_only(self):
-        self.reload([a for a in self.backend.alerts if a.status == "Pending"])
+        self.pending_only = True
+        self.reload()
+        self.log.write("Showing pending alerts.")
+
+    def on_all(self):
+        self.pending_only = False
+        self.sort_name = None
+        self.reload()
+        self.log.write("Showing all alerts in creation order.")

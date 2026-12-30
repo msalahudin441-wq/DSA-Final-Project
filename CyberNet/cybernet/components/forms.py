@@ -1,15 +1,3 @@
-"""
-forms.py
---------
-Small labelled input widgets.
-
-    field = LabeledEntry(parent, "Device name", placeholder="PC-1")
-    field.get()  /  field.set("text")  /  field.clear()
-
-    combo = LabeledCombo(parent, "Device type", ["Computer", "Server"])
-    combo.get()  /  combo.set("Server")  /  combo.set_values([...])
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -33,7 +21,8 @@ class LabeledEntry(ctk.CTkFrame):
         self.entry.insert(0, text)
 
     def clear(self):
-        self.entry.delete(0, "end")
+        if self.entry.get():
+            self.entry.delete(0, "end")
 
 
 class LabeledCombo(ctk.CTkFrame):
@@ -51,6 +40,8 @@ class LabeledCombo(ctk.CTkFrame):
         self.combo.pack(fill="x", pady=(2, 0))
         if values:
             self.combo.set(values[0])
+        else:
+            self.combo.set("")
 
     def get(self):
         return self.combo.get()
@@ -59,6 +50,11 @@ class LabeledCombo(ctk.CTkFrame):
         self.combo.set(value)
 
     def set_values(self, values):
+        current = self.get()
         self.combo.configure(values=list(values))
-        if values:
+        if not values:
+            self.combo.set("")
+        elif current in values:
+            self.combo.set(current)
+        else:
             self.combo.set(values[0])

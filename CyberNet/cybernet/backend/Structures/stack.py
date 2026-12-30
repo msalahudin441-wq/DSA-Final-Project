@@ -28,4 +28,3 @@ class Stack:
     def __iter__(self):
         # Top to bottom. O(n) for a full loop.
         return iter(self._items)
-

@@ -1,19 +1,10 @@
-"""
-dashboard_screen.py
--------------------
-Overview screen: statistic tiles, a read-only network preview,
-recent activity and the latest alerts.
-All numbers are computed from the BackendService, so they update
-automatically when the real backend is connected.
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
 from cybernet.components.cards import Card, StatCard
 from cybernet.components.network_canvas import NetworkCanvas
 from cybernet.components.tables import DataTable
-from cybernet.data import sample_data
+from cybernet.components.buttons import ghost_button
 from cybernet.screens.base_screen import BaseScreen
 
 
@@ -26,7 +17,6 @@ class DashboardScreen(BaseScreen):
         self.grid_columnconfigure(1, weight=2, uniform="main")
         self.grid_rowconfigure(1, weight=1)
 
-        # --- row 0: stat tiles ---
         tiles = ctk.CTkFrame(self, fg_color="transparent")
         tiles.grid(row=0, column=0, columnspan=2, sticky="ew", padx=theme.PAD, pady=(0, 12))
         self.stats = {}
@@ -42,7 +32,6 @@ class DashboardScreen(BaseScreen):
             card.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
             self.stats[key] = card
 
-        # --- row 1 left: network preview ---
         preview = Card(self, "Network Topology")
         preview.grid(row=1, column=0, sticky="nsew", padx=(theme.PAD, 8), pady=(0, theme.PAD))
         preview.body.grid_rowconfigure(0, weight=1)
@@ -50,7 +39,6 @@ class DashboardScreen(BaseScreen):
         self.canvas.grid(row=0, column=0, sticky="nsew")
         self._legend(preview.body).grid(row=1, column=0, sticky="w", pady=(8, 0))
 
-        # --- row 1 right: activity + alerts ---
         right = ctk.CTkFrame(self, fg_color="transparent")
         right.grid(row=1, column=1, sticky="nsew", padx=(8, theme.PAD), pady=(0, theme.PAD))
         right.grid_columnconfigure(0, weight=1)
@@ -67,10 +55,42 @@ class DashboardScreen(BaseScreen):
         activity = Card(right, "Recent Activity")
         activity.grid(row=1, column=0, sticky="nsew")
         activity.body.grid_rowconfigure(0, weight=1)
-        self.activity_table = DataTable(activity.body, [("time", "Time", 80),
+        self.activity_table = DataTable(activity.body, [("id", "ID", 48), ("time", "Time", 84),
                                                         ("event", "Event", 300)], height=5)
         self.activity_table.grid(row=0, column=0, sticky="nsew")
-        self.activity_table.set_rows(sample_data.get_sample_recent_activity())
+        search = ctk.CTkFrame(activity.body, fg_color="transparent")
+        search.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+        search.grid_columnconfigure(0, weight=1)
+        self.event_input = ctk.CTkEntry(search, placeholder_text="Event ID", width=90,
+                                             fg_color=theme.BG_CARD_ALT, border_color=theme.BORDER,
+                                             text_color=theme.TEXT, placeholder_text_color=theme.TEXT_MUTED)
+        self.event_input.grid(row=0, column=0, sticky="ew")
+        ghost_button(search, "Find Event", self.find_event).grid(row=0, column=1, padx=5)
+        self.recent = ctk.CTkButton(search, text="Recent", width=70, command=self.show_recent,
+                                    fg_color=theme.ACCENT_DARK)
+        self.recent.grid(row=0, column=2)
+
+    def show_recent(self):
+        events = list(self.backend.event_log)
+        rows = []
+        for event_id, time, text in reversed(events[-10:]):
+            rows.append((event_id, time.strftime("%H:%M:%S"), text))
+        self.activity_table.set_rows(rows)
+        if self.event_input.get():
+            self.event_input.delete(0, "end")
+
+    def find_event(self):
+        try:
+            event_id = int(self.event_input.get())
+        except ValueError:
+            self.activity_table.set_rows([("", "", "Enter a numeric event ID.")])
+            return
+        event = self.backend.get_event(event_id)
+        if event is None:
+            self.activity_table.set_rows([("", "", "Event not found.")])
+            return
+        event_id, time, text = event
+        self.activity_table.set_rows([(event_id, time.strftime("%H:%M:%S"), text)])
 
     def _legend(self, parent):
         box = ctk.CTkFrame(parent, fg_color="transparent")
@@ -84,6 +104,7 @@ class DashboardScreen(BaseScreen):
         return box
 
     def on_show(self):
+        self.show_recent()
         b = self.backend
         self.canvas.set_graph(b.devices, b.links)
         pending = [a for a in b.alerts if a.status == "Pending"]

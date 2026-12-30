@@ -1,13 +1,3 @@
-"""
-log_panel.py
-------------
-LogPanel: a read-only console-style box.
-
-    log = LogPanel(parent)
-    log.write("Infection started", "danger")     # levels: info, success, warning, danger
-    log.clear()
-"""
-
 import time
 import tkinter as tk
 

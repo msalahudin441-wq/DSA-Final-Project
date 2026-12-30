@@ -1,21 +1,3 @@
-"""
-tree_canvas.py
---------------
-TreeCanvas draws a binary tree (BST or Red-Black tree).
-
-The tree is given as nested dictionaries (this is the format the backend
-returns, see BackendService.build_bst):
-
-    {"value": 50, "color": None,
-     "left":  {"value": 30, "left": None, "right": None, "color": None},
-     "right": {...}}
-
-For a Red-Black tree set "color" to "red" or "black".
-
-    canvas.set_tree(root_dict)
-    canvas.highlight([20, 30, 35])      # highlights these values (e.g. a traversal step)
-"""
-
 import tkinter as tk
 
 from cybernet import theme
@@ -28,17 +10,24 @@ class TreeCanvas(tk.Canvas):
         super().__init__(parent, bg=theme.BG_CANVAS, highlightthickness=1,
                          highlightbackground=theme.BORDER, **kwargs)
         self.root_node = None
+        self.positions = {}
         self.highlighted = set()
         self.bind("<Configure>", lambda e: self.refresh())
 
     def set_tree(self, root):
         self.root_node = root
+        self.xview_moveto(0)
+        self.yview_moveto(0)
         self.highlighted = set()
         self.refresh()
 
     def highlight(self, values):
         self.highlighted = set(values)
         self.refresh()
+        if len(values) == 1 and values[0] in self.positions:
+            x, y = self.positions[values[0]]
+            self.xview_moveto((x - self.winfo_width() / 2) / self.full_width)
+            self.yview_moveto((y - self.winfo_height() / 2) / self.full_height)
 
     def refresh(self):
         self.delete("all")
@@ -49,24 +38,48 @@ class TreeCanvas(tk.Canvas):
             self.create_text(w / 2, h / 2, text="Tree is empty", fill=theme.TEXT_DIM,
                              font=theme.FONT_BODY)
             return
-        depth = self._depth(self.root_node)
-        level_h = (h - 60) / max(depth - 1, 1) if depth > 1 else 0
-        level_h = min(level_h, 90)
-        self._draw(self.root_node, w / 2, 36, w / 4, level_h)
+        nodes = []
+        stack = []
+        node = self.root_node
+        depth = 0
+        while node is not None or stack:
+            while node is not None:
+                stack.append((node, depth))
+                node = node["left"]
+                depth += 1
 
-    def _depth(self, node):
-        if not node:
-            return 0
-        return 1 + max(self._depth(node.get("left")), self._depth(node.get("right")))
+            node, depth = stack.pop()
+            nodes.append((node, depth))
+            node = node["right"]
+            depth += 1
 
-    def _draw(self, node, x, y, dx, level_h):
-        for side, sign in (("left", -1), ("right", 1)):
-            child = node.get(side)
-            if child:
-                cx, cy = x + sign * dx, y + level_h
-                self.create_line(x, y, cx, cy, fill="#2a3658", width=2)
-                self._draw(child, cx, cy, dx / 2, level_h)
+        spacing = min(100, max(44, (w - 72) / max(1, len(nodes) - 1)))
+        width = max(w, (len(nodes) - 1) * spacing + 72)
+        x = (width - (len(nodes) - 1) * spacing) / 2
+        positions = {}
+        height = h
+        for node, depth in nodes:
+            y = 36 + depth * 76
+            height = max(height, y + 38)
+            positions[node["value"]] = (x, y)
+            x += spacing
+        self.positions = positions
+        self.full_width = width
+        self.full_height = height
+        self.configure(scrollregion=(0, 0, width, height))
 
+        for node, depth in nodes:
+            x, y = positions[node["value"]]
+            for child in (node["left"], node["right"]):
+                if child is not None:
+                    cx, cy = positions[child["value"]]
+                    self.create_line(x, y, cx, cy, fill="#43547b", width=2)
+
+        for node, depth in nodes:
+            x, y = positions[node["value"]]
+            self._draw(node, x, y)
+
+    def _draw(self, node, x, y):
         color = node.get("color")
         if color == "red":
             fill, outline, txt = "#3b1220", theme.DANGER, theme.DANGER
@@ -75,7 +88,7 @@ class TreeCanvas(tk.Canvas):
         else:
             fill, outline, txt = "#0f1830", theme.ACCENT, theme.ACCENT
         if node["value"] in self.highlighted:
-            outline, txt = theme.WARNING, theme.WARNING
+            self.create_oval(x - R - 5, y - R - 5, x + R + 5, y + R + 5, outline=theme.WARNING, width=2)
         self.create_oval(x - R, y - R, x + R, y + R, fill=fill, outline=outline, width=3)
         self.create_text(x, y, text=str(node["value"]), fill=txt,
                          font=(theme.FONT_FAMILY, 10, "bold"))

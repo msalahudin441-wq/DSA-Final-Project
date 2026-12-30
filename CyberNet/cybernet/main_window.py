@@ -1,15 +1,3 @@
-"""
-main_window.py
---------------
-The application window. It owns:
-    - the Sidebar (navigation)
-    - the Header (title bar)
-    - one instance of every screen (stacked in the same grid cell)
-    - the shared BackendService
-
-Navigation = raise the chosen screen and call its on_show().
-"""
-
 import customtkinter as ctk
 
 from cybernet import theme
@@ -42,6 +30,8 @@ class MainWindow(ctk.CTk):
         super().__init__(fg_color=theme.BG)
         self.title("CyberNet - Network Security Analysis and Defence System")
         w, h = theme.DEFAULT_WINDOW
+        w = min(w, self.winfo_screenwidth() - 30)
+        h = min(h, self.winfo_screenheight() - 80)
         self.geometry(f"{w}x{h}")
         self.minsize(*theme.MIN_WINDOW)
 
@@ -73,10 +63,14 @@ class MainWindow(ctk.CTk):
             screen.grid(row=0, column=0, sticky="nsew")
             self.screens[key] = screen
 
+        self.current_screen = None
         self.show_screen("dashboard")
 
     def show_screen(self, key):
         screen = self.screens[key]
+        if self.current_screen is not None:
+            self.current_screen.on_hide()
+        self.current_screen = screen
         screen.tkraise()
         self.sidebar.set_active(key)
         self.header.set_screen(screen.TITLE, screen.SUBTITLE)

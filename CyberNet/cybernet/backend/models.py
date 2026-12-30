@@ -1,11 +1,3 @@
-"""
-models.py
----------
-Plain data classes shared by the UI and the (future) backend.
-They contain NO algorithm logic. Your teammates can keep using them,
-or convert them to your own custom Vertex / Edge classes later.
-"""
-
 from dataclasses import dataclass, field
 
 
@@ -28,10 +20,11 @@ class Link:
     cost: int = 1
     blocked: bool = False
 
+
 @dataclass
 class UndoAction:
-    kind : str
-    payload : dict
+    kind: str
+    payload: dict
 
 
 @dataclass
