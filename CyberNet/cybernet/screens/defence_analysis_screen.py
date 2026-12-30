@@ -12,13 +12,13 @@ from cybernet.screens.base_screen import BaseScreen
 
 class DefenceAnalysisScreen(BaseScreen):
     TITLE = "Defence Analysis"
-    SUBTITLE = "Isolate devices and test whether the remaining network stays connected"
+    SUBTITLE = "Click a device to select it and check how isolation changes connectivity."
 
     def build(self):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        canvas_card = Card(self, "Defence Map (click a device to select it)")
+        canvas_card = Card(self, "Defence map")
         canvas_card.grid(row=0, column=0, sticky="nsew", padx=(theme.PAD, 8), pady=(0, theme.PAD))
         canvas_card.body.grid_rowconfigure(0, weight=1)
         self.canvas = NetworkCanvas(canvas_card.body, show_delays=False)

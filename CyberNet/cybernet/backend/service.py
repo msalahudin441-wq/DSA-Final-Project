@@ -133,10 +133,30 @@ class BackendService:
                         return x, y
             rows = 2 * rows - 1
 
-    def add_device(self, name, device_type, ip):
-        x, y = self._free_position()
+    def add_device(self, name, device_type, ip, x=None, y=None):
+        if x is None and y is None:
+            x, y = self._free_position()
         device = Device(self.next_id, name, device_type, ip, x, y)
         return self.execute_change("add_device", {"device": device})
+
+    def place_device(self, device_type, x, y, name="", ip=""):
+        if not name.strip():
+            number = 1
+            name = f"{device_type}-{number}"
+            while self.get_device_by_name(name) is not None:
+                number += 1
+                name = f"{device_type}-{number}"
+
+        if not ip.strip():
+            number = 1
+            ip = "10.0.0.1"
+            while self.ip_index.contains(ip):
+                number += 1
+                subnet = (number - 1) // 254
+                host = (number - 1) % 254 + 1
+                ip = f"10.{subnet // 256}.{subnet % 256}.{host}"
+
+        return self.add_device(name, device_type, ip, x, y)
 
     def remove_device(self, device_id):
         return self.execute_change("remove_device", {"device_id": device_id})

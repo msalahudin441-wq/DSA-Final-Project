@@ -3,8 +3,11 @@ import math
 import tkinter as tk
 
 from cybernet import theme
+from .device_icons import device_icon
+from PIL import Image, ImageDraw, ImageTk
+from random import Random
 
-NODE_RADIUS = 20
+NODE_RADIUS = 25
 
 
 class NetworkCanvas(tk.Canvas):
@@ -23,6 +26,11 @@ class NetworkCanvas(tk.Canvas):
         self.on_node_moved = None
         self.on_edge_click = None
 
+        self.placement = None
+        self.on_place = None
+        self.images = {}
+        self.paper = None
+        self.paper_size = None
         self._drag_id = None
         self._moved = False
         self._packet_job = None
@@ -31,6 +39,8 @@ class NetworkCanvas(tk.Canvas):
         self.bind("<Button-1>", self._on_press)
         self.bind("<B1-Motion>", self._on_drag)
         self.bind("<ButtonRelease-1>", self._on_release)
+        self.bind("<Motion>", self._hover)
+        self.bind("<Leave>", lambda event: self.delete("preview"))
 
     # Public API
     def set_graph(self, devices, links):
@@ -67,8 +77,7 @@ class NetworkCanvas(tk.Canvas):
             return
         self._draw_grid(w, h)
         if not self.devices:
-            self.create_text(w / 2, h / 2, text="Add devices in Network Builder to begin",
-                             fill=theme.TEXT_MUTED, font=theme.FONT_BODY)
+            self._empty(w, h)
             return
         by_id = {d.device_id: d for d in self.devices}
         path_pairs = {frozenset(p) for p in zip(self.path, self.path[1:])}
@@ -81,7 +90,6 @@ class NetworkCanvas(tk.Canvas):
             self._draw_device(d, w, h)
 
     def animate_packet(self, path, on_done=None, step_ms=25, steps_per_edge=18):
-        """Moves a small glowing dot along the path. Purely visual."""
         self.stop_animation()
         by_id = {d.device_id: d for d in self.devices}
         points = [by_id[i] for i in path if i in by_id]
@@ -98,10 +106,10 @@ class NetworkCanvas(tk.Canvas):
             t = state["t"] / steps_per_edge
             x = (a.x + (b.x - a.x) * t) * w
             y = (a.y + (b.y - a.y) * t) * h
-            self.create_oval(x - 8, y - 8, x + 8, y + 8, fill="", outline=theme.ACCENT,
-                             tags="packet")
-            self.create_oval(x - 4, y - 4, x + 4, y + 4, fill=theme.ACCENT,
-                             outline="", tags="packet")
+            self.create_rectangle(x - 9, y - 7, x + 9, y + 7, fill=theme.ACCENT,
+                                  outline=theme.BG_CARD, width=2, tags="packet")
+            self.create_line(x - 7, y - 5, x, y + 1, x + 7, y - 5,
+                             fill=theme.BG_CARD, tags="packet")
             state["t"] += 1
             if state["t"] > steps_per_edge:
                 state["t"] = 0
@@ -122,63 +130,131 @@ class NetworkCanvas(tk.Canvas):
             self._packet_job = None
         self.delete("packet")
 
-    # Drawing helpers
+    def icon(self, kind, color, size):
+        key = (kind, color, size)
+        if key not in self.images:
+            self.images[key] = device_icon(self, kind, color, size)
+        return self.images[key]
+
     def _draw_grid(self, w, h):
-        step = 40
-        for x in range(0, w, step):
-            self.create_line(x, 0, x, h, fill="#0e1528")
-        for y in range(0, h, step):
-            self.create_line(0, y, w, y, fill="#0e1528")
+        if self.paper_size != (w, h):
+            image = Image.new("RGB", (w, h), theme.BG_CANVAS)
+            draw = ImageDraw.Draw(image)
+            rng = Random(9)
+            for i in range(w * h // 48):
+                draw.point((rng.randrange(w), rng.randrange(h)), "#EBE9DF")
+            for x in range(14, w, 22):
+                for y in range(14, h, 22):
+                    draw.point((x, y), "#B6C1B9")
+                    draw.point((x + 1, y), "#CDD3C9")
+            for x in (14, w - 15):
+                for y in (14, h - 15):
+                    draw.line((x - 5, y, x + 5, y), fill="#8A9A91")
+                    draw.line((x, y - 5, x, y + 5), fill="#8A9A91")
+            self.paper_size = (w, h)
+            self.paper = ImageTk.PhotoImage(image, master=self)
+        self.create_image(0, 0, anchor="nw", image=self.paper)
+
+    def _empty(self, w, h):
+        x = w / 2
+        y = h / 2 - 35
+        size = min(92, h // 4, w // 6)
+        self.create_line(x - size * 1.45, y, x + size * 1.45, y,
+                         dash=(3, 4), fill=theme.TEXT_MUTED, width=2)
+        for offset, kind in [(-1.55, "Server"), (0, "Computer"), (1.55, "Router")]:
+            color = theme.ACCENT_DARK
+            scale = int(size * 0.70)
+            if offset == 0:
+                color = theme.ACCENT
+                scale = size
+            self.create_image(x + offset * size, y, image=self.icon(kind, color, scale))
+        if self.draggable:
+            title = "Drop a device here"
+            text = "Drag an icon from the tray above or use the form."
+        else:
+            title = "No devices yet"
+            text = "Start in Network Builder to draw your network."
+        self.create_text(x, y + size / 2 + 32, text=title, fill=theme.TEXT,
+                         font=(theme.SERIF, -26, "bold"))
+        self.create_text(x, y + size / 2 + 60, text=text, fill=theme.TEXT_MUTED,
+                         font=(theme.FONT_FAMILY, -13), width=w - 44, justify="center")
 
     def _draw_link(self, link, a, b, path_pairs, w, h):
         x1, y1, x2, y2 = a.x * w, a.y * h, b.x * w, b.y * h
         pair = frozenset((link.source, link.target))
-        color, width, dash = "#2a3658", 2, ()
+        color, width, dash = theme.LINE, 2, ()
         if link.blocked:
-            color, dash = theme.DANGER, (6, 4)
-        if a.state == "isolated" or b.state == "isolated":
-            color, dash = "#3a4260", (3, 5)
-        if pair in self.highlight_links:
-            color, width, dash = theme.WARNING, 3, ()
-        if pair in path_pairs:
-            color, width, dash = theme.ACCENT, 4, ()
+            color, width, dash = theme.BLOCKED, 3, (8, 5)
+        elif a.state == "isolated" or b.state == "isolated":
+            color, dash = theme.ISOLATED, (2, 6)
+        elif pair in self.highlight_links:
+            color, width = theme.MST, 4
+        elif pair in path_pairs:
+            color, width = theme.ACCENT, 4
         self.create_line(x1, y1, x2, y2, fill=color, width=width, dash=dash)
         if self.show_delays:
             mx, my = (x1 + x2) / 2, (y1 + y2) / 2
             label = f"{link.delay} ms"
             if self.draggable:
-                label += f"  ·  cost {link.cost}"
-            if abs(x2 - x1) < 65:
-                mx += 54
-            tag = self.create_text(mx, my - 11, text=label, fill=theme.TEXT,
-                                   font=(theme.FONT_FAMILY, 9))
-            left, top, right, bottom = self.bbox(tag)
-            box = self.create_rectangle(left - 3, top - 1, right + 3, bottom + 1,
-                                        fill=theme.BG_CANVAS, outline="")
-            self.tag_lower(box, tag)
+                label += f" · cost {link.cost}"
+            if link.blocked:
+                label = "Blocked"
+            if abs(x2 - x1) < 70:
+                mx += 62
+            if mx > w - 62:
+                mx -= 120
+            mx = max(60, mx)
+            label_y = my - 12
+            if abs(x2 - x1) < 200 and abs(label_y - min(y1, y2) - 38) < 18:
+                label_y = my + 12
+            tag = self.create_text(mx, label_y, text=label, fill=color,
+                                   font=(theme.MONO_FAMILY, -11, "bold"))
+            self._backing(tag)
 
-    def _draw_device(self, d, w, h):
-        x, y = d.x * w, d.y * h
-        color = theme.STATE_COLORS.get(d.state, theme.SUCCESS)
-        r = NODE_RADIUS
-        if d.state == "infected":   # soft outer glow
-            self.create_oval(x - r - 8, y - r - 8, x + r + 8, y + r + 8,
-                             outline=theme.DANGER, width=1, dash=(2, 3))
-        if d.device_id in self.path:
-            self.create_oval(x - r - 5, y - r - 5, x + r + 5, y + r + 5,
-                             outline=theme.ACCENT, width=2)
-        if d.device_id == self.selected_id:
-            self.create_oval(x - r - 7, y - r - 7, x + r + 7, y + r + 7,
-                             outline=theme.PURPLE, width=2)
-        self.create_oval(x - r, y - r, x + r, y + r, fill="#0f1830", outline=color, width=3)
-        self.create_text(x, y, text=theme.DEVICE_SYMBOLS.get(d.device_type, "??"),
-                         fill=color, font=(theme.FONT_FAMILY, 10, "bold"))
-        name = self.create_text(x, y + r + 14, text=d.name, fill=theme.TEXT,
-                                font=(theme.FONT_FAMILY, 9))
-        left, top, right, bottom = self.bbox(name)
-        box = self.create_rectangle(left - 3, top, right + 3, bottom,
+    def _backing(self, tag):
+        left, top, right, bottom = self.bbox(tag)
+        box = self.create_rectangle(left - 3, top - 1, right + 3, bottom + 1,
                                     fill=theme.BG_CANVAS, outline="")
-        self.tag_lower(box, name)
+        self.tag_lower(box, tag)
+
+    def _draw_device(self, device, w, h):
+        x = device.x * w
+        y = device.y * h
+        color = theme.STATE_COLORS[device.state]
+        self.create_rectangle(x - 25, y - 24, x + 25, y + 24, fill=theme.BG_CANVAS, outline="")
+        if device.device_id == self.selected_id or device.device_id in self.path:
+            self.create_rectangle(x - 28, y - 27, x + 28, y + 27,
+                                  outline=theme.ACCENT, width=2)
+        self.create_image(x, y, image=self.icon(device.device_type, color, 46))
+        self.create_oval(x + 14, y - 25, x + 26, y - 13, outline=theme.BG_CARD,
+                         fill=color, width=2)
+        name = device.name
+        if len(name) > 18:
+            name = name[:16] + "…"
+        tag = self.create_text(x, y + 38, text=name, fill=theme.TEXT,
+                               font=(theme.FONT_FAMILY, -12, "bold"))
+        left, top, right, bottom = self.bbox(tag)
+        if left < 5:
+            self.move(tag, 5 - left, 0)
+        elif right > w - 5:
+            self.move(tag, w - right - 5, 0)
+        self._backing(tag)
+
+    def _hover(self, event):
+        if self.placement:
+            self.preview(self.placement, event.x, event.y)
+        elif self._device_at(event.x, event.y) and self.draggable:
+            self.configure(cursor="fleur")
+        elif self.on_edge_click and self._link_at(event.x, event.y):
+            self.configure(cursor="hand2")
+        else:
+            self.configure(cursor="")
+
+    def preview(self, kind, x, y):
+        self.delete("preview")
+        self.create_rectangle(x - 28, y - 28, x + 28, y + 28, outline=theme.ACCENT,
+                              fill=theme.BG_CARD, width=2, dash=(4, 3), tags="preview")
+        self.create_image(x, y, image=self.icon(kind, theme.ACCENT, 46), tags="preview")
 
     # Mouse handling
     def _device_at(self, px, py):
@@ -203,6 +279,9 @@ class NetworkCanvas(tk.Canvas):
         return None
 
     def _on_press(self, event):
+        if self.placement and self.on_place:
+            self.on_place(self.placement, event.x, event.y)
+            return
         device = self._device_at(event.x, event.y)
         self._moved = False
         if device:
@@ -221,7 +300,7 @@ class NetworkCanvas(tk.Canvas):
         for d in self.devices:
             if d.device_id == self._drag_id:
                 d.x = min(1 - 32 / w, max(32 / w, event.x / w))
-                d.y = min(1 - 46 / h, max(30 / h, event.y / h))
+                d.y = min(1 - 51 / h, max(30 / h, event.y / h))
         self._moved = True
         self.refresh()
 

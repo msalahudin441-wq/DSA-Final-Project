@@ -73,7 +73,7 @@ class TreeCanvas(tk.Canvas):
             for child in (node["left"], node["right"]):
                 if child is not None:
                     cx, cy = positions[child["value"]]
-                    self.create_line(x, y, cx, cy, fill="#43547b", width=2)
+                    self.create_line(x, y, cx, cy, fill=theme.LINE, width=2)
 
         for node, depth in nodes:
             x, y = positions[node["value"]]
@@ -82,11 +82,11 @@ class TreeCanvas(tk.Canvas):
     def _draw(self, node, x, y):
         color = node.get("color")
         if color == "red":
-            fill, outline, txt = "#3b1220", theme.DANGER, theme.DANGER
+            fill, outline, txt = theme.DANGER, theme.DANGER, theme.BG_CARD
         elif color == "black":
-            fill, outline, txt = "#05070d", theme.TEXT_MUTED, theme.TEXT
+            fill, outline, txt = theme.TEXT, theme.TEXT, theme.BG_CARD
         else:
-            fill, outline, txt = "#0f1830", theme.ACCENT, theme.ACCENT
+            fill, outline, txt = theme.BG_CARD, theme.ACCENT, theme.ACCENT
         if node["value"] in self.highlighted:
             self.create_oval(x - R - 5, y - R - 5, x + R + 5, y + R + 5, outline=theme.WARNING, width=2)
         self.create_oval(x - R, y - R, x + R, y + R, fill=fill, outline=outline, width=3)

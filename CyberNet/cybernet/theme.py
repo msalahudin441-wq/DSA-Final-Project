@@ -1,63 +1,58 @@
+import sys
 
-# Colours
-BG = "#0b1020"            # window background
-BG_SIDEBAR = "#0d1326"    # sidebar background
-BG_CARD = "#131a30"       # cards / panels
-BG_CARD_ALT = "#18213d"   # inputs, table headers, hover
-BG_CANVAS = "#0a0f1e"     # graph canvas background
-BORDER = "#222c4a"
+BG = "#F5F1E6"
+BG_SIDEBAR = "#0D3338"
+BG_CARD = "#FFFDF8"
+BG_CARD_ALT = "#F1F2EC"
+BG_CANVAS = "#FBF9F1"
+BORDER = "#CFD3CC"
+TEXT = "#152B30"
+TEXT_MUTED = "#53656B"
+TEXT_DIM = "#627278"
+ACCENT = "#204FC9"
+ACCENT_HOVER = "#153C9E"
+ACCENT_DARK = "#19575A"
+LIME = "#DBF5A2"
+SIDE_TEXT = "#DAE8E4"
+SIDE_MUTED = "#A6C3BD"
+WASH = "#E4EDE5"
 
-TEXT = "#e6ebf7"
-TEXT_MUTED = "#8a96b8"
-TEXT_DIM = "#5b6788"
-
-ACCENT = "#00d4ff"        # cyan: main accent
-ACCENT_HOVER = "#33ddff"
-ACCENT_DARK = "#073b4c"
-SUCCESS = "#2ee6a6"       # healthy devices / success
-WARNING = "#ffb020"       # suspicious / medium
-DANGER = "#ff4d6d"        # infected / critical
-ISOLATED = "#7c8aa8"      # isolated devices
-PURPLE = "#a78bfa"
-
-SEVERITY_COLORS = {
-    "Critical": DANGER,
-    "High": "#ff8a4c",
-    "Medium": WARNING,
-    "Low": SUCCESS,
-}
-
-# Device state -> colour used by the network canvas
-STATE_COLORS = {
-    "healthy": SUCCESS,
-    "infected": DANGER,
-    "isolated": ISOLATED,
-    "suspicious": WARNING,
-}
-
-# Device type -> short label drawn inside the node
+SUCCESS = "#087957"
+WARNING = "#B64F18"
+DANGER = "#AD392C"
+ISOLATED = "#63717B"
+MST = "#57288C"
+BLOCKED = "#C4312F"
+LINE = "#657679"
+SEVERITY_COLORS = {"Critical": DANGER, "High": WARNING, "Medium": "#916010", "Low": SUCCESS}
+STATE_COLORS = {"healthy": SUCCESS, "infected": DANGER, "suspicious": WARNING, "isolated": ISOLATED}
 DEVICE_TYPES = ["Computer", "Server", "Router", "Firewall"]
-DEVICE_SYMBOLS = {
-    "Computer": "PC",
-    "Server": "SV",
-    "Router": "RT",
-    "Firewall": "FW",
-}
 
-FONT_FAMILY = "Segoe UI"          # falls back automatically on Linux/macOS
-MONO_FAMILY = "Consolas"
+if sys.platform == "darwin":
+    FONT_FAMILY = "Helvetica Neue"
+    MONO_FAMILY = "Menlo"
+    SERIF = "Georgia"
+elif sys.platform == "win32":
+    FONT_FAMILY = "Segoe UI"
+    MONO_FAMILY = "Consolas"
+    SERIF = "Georgia"
+else:
+    FONT_FAMILY = "DejaVu Sans"
+    MONO_FAMILY = "DejaVu Sans Mono"
+    SERIF = "Liberation Serif"
 
-FONT_TITLE = (FONT_FAMILY, 24, "bold")
-FONT_HEADING = (FONT_FAMILY, 16, "bold")
-FONT_SUBHEADING = (FONT_FAMILY, 13, "bold")
-FONT_BODY = (FONT_FAMILY, 12)
-FONT_SMALL = (FONT_FAMILY, 11)
-FONT_BIG_NUMBER = (FONT_FAMILY, 30, "bold")
-FONT_MONO = (MONO_FAMILY, 11)
+FONT_TITLE = (SERIF, 44, "bold")
+FONT_HEADING = (SERIF, 23, "bold")
+FONT_SUBHEADING = (SERIF, 21, "bold")
+FONT_BODY = (FONT_FAMILY, 13)
+FONT_SMALL = (FONT_FAMILY, 12)
+FONT_BIG_NUMBER = (SERIF, 38, "bold")
+FONT_MONO = (MONO_FAMILY, 12)
+LABEL = (MONO_FAMILY, 11, "bold")
 
-SIDEBAR_WIDTH = 230
-HEADER_HEIGHT = 64
-RADIUS = 12
-PAD = 16
+SIDEBAR_WIDTH = 218
+HEADER_HEIGHT = 100
+RADIUS = 2
+PAD = 21
 MIN_WINDOW = (1100, 700)
 DEFAULT_WINDOW = (1360, 820)

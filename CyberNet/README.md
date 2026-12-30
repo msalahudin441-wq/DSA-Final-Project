@@ -28,6 +28,16 @@ py -m venv .venv
 
 The app needs a graphical desktop. On Linux, install your distribution's Tk package if the Tkinter import fails. On macOS use a Python installation that includes Tk. The application imports files by their exact case, including Structures, HashTable.py and MST.py. Run main.py from the extracted folder.
 
+## Place devices
+
+Open Network Builder. Drag a Computer, Server, Router or Firewall from the icon tray onto an empty spot on the map. You can also click an icon and then click the map. Press Esc to cancel placement.
+
+Type a name or virtual IP before placing an icon to use your own values. CyberNet fills in blank fields when you place an icon. For example, the first computer on an empty map gets Computer-1 and 10.0.0.1. The Add Device button still accepts a complete form.
+
+Drag an existing device to move it. Its links follow as you drag. Undo last edit reverses one placement, move, deletion or connection change at a time.
+
+The dot on each icon shows device health. Emerald means healthy, brick red means infected, burnt orange means suspicious and slate grey means isolated. Cobalt marks the shortest path, deep violet marks the minimum spanning tree and dashed red marks blocked links.
+
 ## Four-device demonstration
 
 In Network Builder, add four Computers named A, B, C and D in that order. Give them IPs 10.0.0.1 through 10.0.0.4. Add these undirected connections.
@@ -40,7 +50,7 @@ In Network Builder, add four Computers named A, B, C and D in that order. Give t
 | B | D | 7 | 1 |
 | C | D | 2 | 6 |
 
-1. **Network Builder.** Scroll down the right panel for Tools. Find 10.0.0.2, delete B, then undo. All five links should return. Drag a device and undo again to restore its position. Click a link to select its endpoints before removing it. Prim and Kruskal should both return three links costing 4.
+1. **Network Builder.** Scroll down the right panel for Map tools. Find 10.0.0.2, delete B, then undo. All five links should return. Drag a device and undo again to restore its position. Click a link to select its endpoints before removing it. Prim and Kruskal should both return three links costing 4.
 2. **Packet Routing.** Select A and D. The fastest route A → B → C → D takes 5 ms. Click B–C to block it and request an alternative. The best remaining route takes 8 ms. Also block A–C and it takes 9 ms. Block B–D as well and no route remains. Use the connection dropdown if lines overlap. Unblock all, send twice and watch the packets arrive in order. Note a delivery event ID from the Packet Log.
 3. **Threat Simulation.** Choose A and start BFS. A is infected first, then B and C, then D. Pause to advance one step at a time. Reset and try DFS. Firewall protection excludes firewalls. Disabling router forwarding stops expansion at routers. Server priority visits eligible servers first among siblings. Leaving this screen stops the timer and preserves the current health states.
 4. **Defence Analysis.** Isolate B and C. The remaining network splits into two groups. Restore both for one connected group. Restoring ends isolation and recovers the prior health. Reset Infection on the simulation screen clears simulated infections and preserves isolation.

@@ -68,13 +68,11 @@ def make_icon(name, color=theme.TEXT_MUTED, size=22):
     return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
 
 
-def make_logo(size=36):
-    """Shield + node logo used in the sidebar."""
-    img, d = _new()
-    d.polygon([(64, 8), (112, 26), (108, 76), (64, 120), (20, 76), (16, 26)],
-              fill=theme.ACCENT_DARK, outline=theme.ACCENT, width=7)
-    pts = [(64, 40), (42, 84), (86, 84)]
-    d.line([pts[0], pts[1], pts[2], pts[0]], fill=theme.ACCENT, width=6)
-    for x, y in pts:
-        d.ellipse((x - 9, y - 9, x + 9, y + 9), fill=theme.ACCENT)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+def make_logo(size=38):
+    img, draw = _new()
+    points = [(97, 26), (61, 11), (16, 39), (16, 89), (61, 116), (108, 90), (64, 63), (16, 89)]
+    draw.line(points, fill=theme.LIME, width=8, joint="curve")
+    draw.line([(16, 39), (64, 63), (97, 26)], fill=theme.LIME, width=7)
+    for x, y in points:
+        draw.ellipse((x - 10, y - 10, x + 10, y + 10), fill=theme.LIME)
+    return ctk.CTkImage(light_image=img, size=(size, size))

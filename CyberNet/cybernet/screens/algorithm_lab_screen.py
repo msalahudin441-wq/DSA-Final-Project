@@ -23,8 +23,8 @@ class AlgorithmLabScreen(BaseScreen):
 
         self.tabs = ctk.CTkTabview(self, fg_color=theme.BG, corner_radius=theme.RADIUS,
                                    segmented_button_fg_color=theme.BG_CARD,
-                                   segmented_button_selected_color=theme.ACCENT_DARK,
-                                   segmented_button_selected_hover_color=theme.ACCENT_DARK,
+                                   segmented_button_selected_color=theme.LIME,
+                                   segmented_button_selected_hover_color=theme.WASH,
                                    segmented_button_unselected_color=theme.BG_CARD,
                                    segmented_button_unselected_hover_color=theme.BG_CARD_ALT,
                                    text_color=theme.TEXT)

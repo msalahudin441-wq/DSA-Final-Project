@@ -54,7 +54,7 @@ class ThreatSimulationScreen(BaseScreen):
             if rule == "Servers are more vulnerable":
                 label = "Visit servers first"
             ctk.CTkCheckBox(setup.body, text=label, variable=var, font=theme.FONT_SMALL,
-                            fg_color=theme.ACCENT, hover_color=theme.ACCENT_HOVER,
+                            fg_color=theme.ACCENT, hover_color=theme.ACCENT_HOVER, checkmark_color=theme.BG_CARD,
                             text_color=theme.TEXT, border_color=theme.BORDER
                             ).grid(row=3 + i, column=0, sticky="w", pady=2)
             self.rule_vars[rule] = var
@@ -63,7 +63,7 @@ class ThreatSimulationScreen(BaseScreen):
                      text_color=theme.TEXT_MUTED, anchor="w"
                      ).grid(row=6, column=0, sticky="ew", pady=(10, 0))
         self.speed = ctk.CTkSlider(setup.body, from_=200, to=1500, number_of_steps=13,
-                                   progress_color=theme.ACCENT, button_color=theme.ACCENT)
+                                   progress_color=theme.ACCENT, button_color=theme.ACCENT, button_hover_color=theme.ACCENT_HOVER)
         self.speed.set(700)
         self.speed.grid(row=7, column=0, sticky="ew", pady=(2, 6))
 

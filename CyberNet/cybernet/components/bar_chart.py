@@ -2,7 +2,7 @@ import tkinter as tk
 
 from cybernet import theme
 
-PALETTE = [theme.ACCENT, theme.PURPLE, theme.SUCCESS, theme.WARNING, "#ff8a4c"]
+PALETTE = [theme.ACCENT, theme.ACCENT_DARK, theme.SUCCESS, theme.WARNING, theme.DANGER]
 
 
 class BarChart(tk.Canvas):

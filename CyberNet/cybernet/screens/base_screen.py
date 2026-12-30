@@ -22,12 +22,12 @@ class BaseScreen(ctk.CTkFrame):
     def on_hide(self):
         return
 
-    def make_side_panel(self, width=330, parent=None):
+    def make_side_panel(self, width=318, parent=None):
         """A scrollable column of controls for the right-hand side."""
         if parent is None:
             parent = self
         panel = ctk.CTkScrollableFrame(parent, width=width, fg_color="transparent",
-                                       corner_radius=0)
+                                       scrollbar_button_color="#AFBBB2", scrollbar_button_hover_color=theme.TEXT_MUTED, corner_radius=0)
         panel.grid_columnconfigure(0, weight=1)
         return panel
 

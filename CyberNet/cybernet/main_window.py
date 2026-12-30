@@ -73,5 +73,5 @@ class MainWindow(ctk.CTk):
         self.current_screen = screen
         screen.tkraise()
         self.sidebar.set_active(key)
-        self.header.set_screen(screen.TITLE, screen.SUBTITLE)
+        self.header.set_screen(screen.TITLE, screen.SUBTITLE, list(SCREENS).index(key) + 1)
         screen.on_show()

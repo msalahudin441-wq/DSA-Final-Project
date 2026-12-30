@@ -16,13 +16,13 @@ def _setup_style():
     style.theme_use("clam")
     style.configure("Cyber.Treeview", background=theme.BG_CARD, fieldbackground=theme.BG_CARD,
                     foreground=theme.TEXT, rowheight=28, borderwidth=0,
-                    font=theme.FONT_SMALL)
+                    font=(theme.FONT_FAMILY, -12))
     style.configure("Cyber.Treeview", bordercolor=theme.BG_CARD, lightcolor=theme.BG_CARD,
                     darkcolor=theme.BG_CARD)
     style.configure("Cyber.Treeview.Heading", background=theme.BG_CARD_ALT,
-                    foreground=theme.TEXT_MUTED, relief="flat", font=theme.FONT_SMALL)
+                    foreground=theme.TEXT_MUTED, relief="flat", font=(theme.FONT_FAMILY, -12))
     style.map("Cyber.Treeview", background=[("selected", theme.ACCENT_DARK)],
-              foreground=[("selected", theme.ACCENT)])
+              foreground=[("selected", theme.BG_CARD)])
     style.map("Cyber.Treeview.Heading", background=[("active", theme.BG_CARD_ALT)])
     style.configure("Cyber.Vertical.TScrollbar", background=theme.BG_CARD_ALT,
                     troughcolor=theme.BG_CARD, borderwidth=0, arrowcolor=theme.TEXT_MUTED)
@@ -39,7 +39,7 @@ class DataTable(ctk.CTkFrame):
         self.grid_rowconfigure(0, weight=1)
 
         self.columns = columns
-        self.font = font.Font(root=self, font=theme.FONT_SMALL)
+        self.font = font.Font(root=self, font=(theme.FONT_FAMILY, -12))
         ids = [c[0] for c in columns]
         self.tree = ttk.Treeview(self, columns=ids, show="headings", height=height,
                                  style="Cyber.Treeview", selectmode="browse")
@@ -49,19 +49,35 @@ class DataTable(ctk.CTkFrame):
 
         scroll = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview,
                                style="Cyber.Vertical.TScrollbar")
-        self.tree.configure(yscrollcommand=scroll.set)
+        self.scroll = scroll
+        self.tree.configure(yscrollcommand=self.scroll_y)
         self.tree.grid(row=0, column=0, sticky="nsew")
         scroll.grid(row=0, column=1, sticky="ns")
 
         horizontal = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview,
                                    style="Cyber.Horizontal.TScrollbar")
-        self.tree.configure(xscrollcommand=horizontal.set)
+        self.horizontal = horizontal
+        self.tree.configure(xscrollcommand=self.scroll_x)
         horizontal.grid(row=1, column=0, sticky="ew")
 
-        for name, color in (("critical", theme.DANGER), ("high", "#ff8a4c"),
-                            ("medium", theme.WARNING), ("low", theme.SUCCESS),
+        for name, color in (("critical", theme.DANGER), ("high", theme.WARNING),
+                            ("medium", theme.SEVERITY_COLORS["Medium"]), ("low", theme.SUCCESS),
                             ("muted", theme.TEXT_DIM)):
             self.tree.tag_configure(name, foreground=color)
+
+    def scroll_y(self, first, last):
+        self.scroll.set(first, last)
+        if float(first) == 0 and float(last) == 1:
+            self.scroll.grid_remove()
+        else:
+            self.scroll.grid()
+
+    def scroll_x(self, first, last):
+        self.horizontal.set(first, last)
+        if float(first) == 0 and float(last) == 1:
+            self.horizontal.grid_remove()
+        else:
+            self.horizontal.grid()
 
     def set_rows(self, rows, tags=None):
         self.tree.delete(*self.tree.get_children())

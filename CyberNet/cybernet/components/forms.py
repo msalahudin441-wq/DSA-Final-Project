@@ -6,11 +6,11 @@ from cybernet import theme
 class LabeledEntry(ctk.CTkFrame):
     def __init__(self, parent, label, placeholder="", **kwargs):
         super().__init__(parent, fg_color="transparent")
-        ctk.CTkLabel(self, text=label, font=theme.FONT_SMALL,
+        ctk.CTkLabel(self, text=label, font=theme.FONT_SMALL, height=20,
                      text_color=theme.TEXT_MUTED, anchor="w").pack(fill="x")
-        self.entry = ctk.CTkEntry(self, placeholder_text=placeholder, height=34,
+        self.entry = ctk.CTkEntry(self, placeholder_text=placeholder, height=34, corner_radius=2, border_width=1,
                                   fg_color=theme.BG_CARD_ALT, border_color=theme.BORDER,
-                                  text_color=theme.TEXT, font=theme.FONT_BODY, **kwargs)
+                                  placeholder_text_color=theme.TEXT_DIM, text_color=theme.TEXT, font=theme.FONT_BODY, **kwargs)
         self.entry.pack(fill="x", pady=(2, 0))
 
     def get(self):
@@ -28,12 +28,12 @@ class LabeledEntry(ctk.CTkFrame):
 class LabeledCombo(ctk.CTkFrame):
     def __init__(self, parent, label, values, command=None):
         super().__init__(parent, fg_color="transparent")
-        ctk.CTkLabel(self, text=label, font=theme.FONT_SMALL,
+        ctk.CTkLabel(self, text=label, font=theme.FONT_SMALL, height=20,
                      text_color=theme.TEXT_MUTED, anchor="w").pack(fill="x")
-        self.combo = ctk.CTkComboBox(self, values=list(values), height=34, command=command,
+        self.combo = ctk.CTkComboBox(self, values=list(values), height=34, corner_radius=2, border_width=1, command=command,
                                      fg_color=theme.BG_CARD_ALT, border_color=theme.BORDER,
                                      button_color=theme.BORDER,
-                                     button_hover_color=theme.ACCENT_DARK,
+                                     button_hover_color=theme.WASH, dropdown_hover_color=theme.WASH, dropdown_text_color=theme.TEXT,
                                      dropdown_fg_color=theme.BG_CARD_ALT,
                                      text_color=theme.TEXT, font=theme.FONT_BODY,
                                      state="readonly")

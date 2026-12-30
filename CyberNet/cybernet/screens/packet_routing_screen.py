@@ -11,7 +11,7 @@ from cybernet.screens.base_screen import BaseScreen
 
 class PacketRoutingScreen(BaseScreen):
     TITLE = "Packet Routing"
-    SUBTITLE = "Find the lowest-delay route and reroute when a connection is blocked"
+    SUBTITLE = "Find the fastest route. Click any link to block or unblock it."
 
     def build(self):
         self.grid_columnconfigure(0, weight=1)
@@ -19,12 +19,18 @@ class PacketRoutingScreen(BaseScreen):
         self.last_path = []
         self.sending = False
 
-        canvas_card = Card(self, "Routing Map (click a link to block / unblock it)")
+        canvas_card = Card(self, "Routing map")
         canvas_card.grid(row=0, column=0, sticky="nsew", padx=(theme.PAD, 8), pady=(0, theme.PAD))
         canvas_card.body.grid_rowconfigure(0, weight=1)
         self.canvas = NetworkCanvas(canvas_card.body)
         self.canvas.grid(row=0, column=0, sticky="nsew")
         self.canvas.on_edge_click = self.on_link_clicked
+        key = ctk.CTkFrame(canvas_card.body, fg_color="transparent")
+        key.grid(row=1, column=0, sticky="w", pady=(6, 0))
+        ctk.CTkLabel(key, text="━━  Shortest path", text_color=theme.ACCENT,
+                     font=theme.FONT_SMALL).pack(side="left")
+        ctk.CTkLabel(key, text="┄┄  Blocked link", text_color=theme.BLOCKED,
+                     font=theme.FONT_SMALL).pack(side="left", padx=22)
 
         side = self.make_side_panel()
         side.grid(row=0, column=1, sticky="ns", padx=(0, theme.PAD - 6), pady=(0, theme.PAD))
